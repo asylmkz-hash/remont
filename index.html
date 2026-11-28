@@ -201,7 +201,7 @@ if('serviceWorker' in navigator&&location.protocol=='https:')window.addEventList
 const OFF=!!window.OFFLINE,lib=u=>(window.LIBMAP||{})[u]||u,offKey=()=>!!(window.OFFAPI&&OFFAPI.key()),FB=!!window.FBMODE,FBX=()=>window.FBX||{},W8=OFF||window.FBMODE?0:30;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),F=n=>{n=+n||0;return(Math.round(n*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2})},ID=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,7),T=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ST={new:'Новая',sent:'У поставщика',inv:'К оплате',paid:'Оплачена'},SO=['new','sent','inv','paid'],STG=['Черновая отделка','Предчистовая отделка','Чистовая отделка','Услуги строителей','Мебель на заказ','Прочее'],PAL=['#d9480f','#1c7ed6','#2b8a3e','#9c36b5','#e67700','#0b7285'];
-let db,U,me,own=false,tab='req',S={obj:[],exp:[],staff:[],req:{},meta:{},bud:{},mb:{},trash:[],sup:[],mv:[]},subs={},D={u:null,s:'',g:'',l:[],o:0},B={},H=[],dirty=0;
+let db,U,me,own=false,tab='req',S={obj:[],exp:[],staff:[],req:{},meta:{},bud:{},mb:{},trash:[],sup:[],mv:[],cvm:{}},subs={},D={u:null,s:'',g:'',l:[],o:0},B={},H=[],dirty=0;
 const col=(...p)=>db.collection(p.join('/')),snap=(c,f)=>c.onSnapshot(s=>{f(s.docs.map(d=>({id:d.id,...d.data()})));draw()},()=>{});
 const nm=u=>u==me?'Вы':(S.staff.find(p=>p.id==u)||{}).label||'Участник',on=i=>(S.obj.find(o=>o.id==i)||{}).name||'',dot=i=>`<span class=dot style="background:${(S.obj.find(o=>o.id==i)||{}).color||'#999'}"></span>`;
 const fact=o=>r2(S.exp.filter(x=>x.obj==o).reduce((a,x)=>a+x.sum,0)),tot=r=>r2(r.lines.reduce((a,l)=>a+(qn(l.q))*(+l.p||0),0));
@@ -210,7 +210,7 @@ function watch(u){if(subs[u])return;subs[u]=1;snap(col('zayavki',u,'items'),r=>S
 if(!db||!U){$('#app').textContent='Откройте ссылку, войдя в Claude.';return}
 me=await U.id();own=await U.isOwner();
 if(FB&&window.FBROLE=='s'){supInit();return}
-if(own){tab='home';snap(col('objects'),v=>{S.obj=v.filter(o=>!o.del);S.trash=v.filter(o=>o.del);S._o=1});snap(col('budget'),v=>{S.bud={};v.forEach(b=>S.bud[b.id]=b);S._b=1});db.doc('meta/sup').onSnapshot(d=>{S.sup=(d.data()||{}).list||[];if(FB)S.sup.forEach(x=>x.f&&watchSup(x.f));draw()},()=>{});snap(col('expenses'),v=>{S.exp=v;S._e=1});snap(col('moves'),v=>{S.mv=v});snap(col('staff'),v=>{S.staff=v;v.forEach(p=>watch(p.id))});bkInit();watch(me);D.u=me}else watch(me);
+if(own){tab='home';snap(col('objects'),v=>{S.obj=v.filter(o=>!o.del);S.trash=v.filter(o=>o.del);S._o=1});snap(col('budget'),v=>{S.bud={};v.forEach(b=>S.bud[b.id]=b);S._b=1});db.doc('meta/cv').onSnapshot(d=>{S.cvm=(d.data()||{}).map||{};draw()},()=>{});db.doc('meta/sup').onSnapshot(d=>{S.sup=(d.data()||{}).list||[];if(FB)S.sup.forEach(x=>x.f&&watchSup(x.f));draw()},()=>{});snap(col('expenses'),v=>{S.exp=v;S._e=1});snap(col('moves'),v=>{S.mv=v});snap(col('staff'),v=>{S.staff=v;v.forEach(p=>watch(p.id))});bkInit();watch(me);D.u=me}else watch(me);
 draw()})();
 const nf_=v=>{if(typeof v=='number')return v;const t=String(v==null?'':v).replace(/\u00a0/g,' ').replace(/[\u2212\u2013\u2014]/g,'-').replace(/(\d)\s+(?=\d{3}(?!\d))/g,'$1').replace(',','.'),m=t.match(/-?\d+(?:\.\d+)?|-?\.\d+/);return m?parseFloat(m[0]):NaN},qn=v=>{const n=nf_(v);return isNaN(n)?1:n},pn=v=>{const n=nf_(v);return isNaN(n)?0:n},r2=v=>Math.round((+v||0)*100)/100,am=l=>qn(l.q)*(+l.p||0),bm=l=>(typeof l.q=='number'?l.q:pn(l.q))*(+l.p||0),r6=v=>Math.round(v*1e6)/1e6,rp=v=>v?String(Math.round(v*10000)/10000):'';
 function fitTot(L,target){const pos=L.filter(l=>am(l)>0),ng=L.filter(l=>am(l)<0).reduce((s,l)=>s+am(l),0),tp=pos.reduce((s,l)=>s+am(l),0),tg=target-ng;if(!pos.length||tp<=0||tg<0)return false;const f=tg/tp;pos.forEach(l=>{l.p=r6(l.p*f)});const res=tg-pos.reduce((s,l)=>s+am(l),0),big=pos.reduce((a,l)=>am(l)>am(a)?l:a,pos[0]);if(Math.abs(res)>0.004&&qn(big.q))big.p=r6(big.p+res/qn(big.q));return true}
@@ -354,7 +354,7 @@ function mvDel(id){if(!B['mvx'+id]){B['mvx'+id]=1;draw();return}B['mvx'+id]=0;co
 const mvl=o=>{const a=S.mv.filter(x=>x.obj==o.id).sort((x,y)=>String(y.date).localeCompare(String(x.date)));return a.length?`<small class=m>Переводы между счетами (${a.length}), итого ${(o=>{const n=a.reduce((s,x)=>s+(x.dir=='c2b'?1:-1)*x.sum,0);return n>0?'+'+F(n)+' в банк':n<0?F(-n)+' в наличные':'0'})()}</small>`+a.slice(0,15).map(x=>`<div class=row><span><small>${E(rdt(x.date)||x.date)}</small> ${mvDir(x)}</span><span>${F(x.sum)}</span></div>`).join(''):''};
 function tgl(el){B[el.dataset.d]=el.open;if(el.open&&!el.dataset.l)draw()}
 const bs0=o=>{const b=S.bud[o.id]||{lines:[]},L=b.lines,all=[...new Set(L.map(l=>l.g+'|'+l.c))];return{t:L.reduce((s,l)=>s+bm(l),0)||o.plan||0,all:all.length,ap:all.filter(k=>b.ok||(b.ap||[]).includes(k)).length}};
-function ocard(o){const k='ob'+o.id,op=!!B[k],x=bs0(o);return `<details class=card style="border-left:6px solid ${o.color}" data-d="${k}" ontoggle="tgl(this)" ${op?'open data-l=1':''}><summary><b>${E(o.name)}</b> ${o.arch?'<span class=tag>архив</span>':''}<br><small class=m>бюджет <b data-bt="${o.id}" data-v="${x.t}">${F(x.t)} ₸</b> · утверждено ${x.ap} из ${x.all}</small></summary>${op?sq(o)+fundsEd(o)+pasUI(o)+dealUI(o)+bud(o)+`<button class=g onclick="col('objects').doc('${o.id}').update({arch:${o.arch?0:1}})">${o.arch?'Вернуть':'В архив'}</button><button class=g onclick="odel('${o.id}')">${B['od'+o.id]?'Переместить в корзину? Нажмите ещё раз':'В корзину'}</button>`:''}</details>`}
+function ocard(o){const k='ob'+o.id,op=!!B[k],x=bs0(o);return `<details class=card style="border-left:6px solid ${o.color}" data-d="${k}" ontoggle="tgl(this)" ${op?'open data-l=1':''}><summary><b>${E(o.name)}</b> ${o.arch?'<span class=tag>архив</span>':''}<br><small class=m>бюджет <b data-bt="${o.id}" data-v="${x.t}">${F(x.t)} ₸</b> · утверждено ${x.ap} из ${x.all}</small></summary>${op?sq(o)+fundsEd(o)+pasUI(o)+dealUI(o)+cvZBud(o)+bud(o)+`<button class=g onclick="col('objects').doc('${o.id}').update({arch:${o.arch?0:1}})">${o.arch?'Вернуть':'В архив'}</button><button class=g onclick="odel('${o.id}')">${B['od'+o.id]?'Переместить в корзину? Нажмите ещё раз':'В корзину'}</button>`:''}</details>`}
 function rcc(u,r){const k='rq'+r.id,op=!!B[k],P=r.paid||{};return `<details data-d="${k}" ${op?'open data-l=1':''} ontoggle="tgl(this)" style="margin:8px 0"><summary class=card style="margin:0;cursor:pointer"><b>${E(r.site)}</b> · ${E(P.date||'')} · <b>${F(tot(r))} ₸</b>${rsum(r)?` <span class=bad>↩ −${F(rsum(r))} ₸</span>`:''}<br><small class=m>${r.sup?E(r.sup)+' · ':''}${P.method=='cash'?'наличные':'банк'}${r.inv?' · №'+E(r.inv):''} · ${r.lines.length} поз.</small></summary>${op?rc(u,r):''}</details>`}
 function lcb(el){const f=el.dataset.f,row=el.closest('[data-row]');if(!row)return;const g=x=>row.querySelector('[data-f='+x+']'),Q=g('q'),P=g('p'),S_=g('s'),q=pn(Q.value),p=pn(P.value);if(f=='s'){if(q)P.value=rp(pn(S_.value)/q)}else S_.value=r2(q*p);const ns=pn(S_.value),d=ns-(+row.dataset.sum||0);row.dataset.sum=ns;if(!d)return;
 const adj=e=>{if(!e)return;const v=(+e.dataset.v||0)+d;e.dataset.v=v;if(e.tagName=='INPUT'){if(document.activeElement!==e)e.value=r2(v)}else e.textContent=F(v)+' ₸'},cd=row.closest('details'),sr=cd&&cd.previousElementSibling,st=cd&&cd.parentElement;adj(sr&&sr.querySelector('[data-cs]'));adj(st&&st.querySelector('summary [data-ss]'));document.querySelectorAll('[data-bt="'+row.dataset.i+'"]').forEach(adj)}
@@ -413,7 +413,7 @@ const sl=ms=>new Promise(r=>setTimeout(r,ms)),b64=u=>{let s='';for(let i=0;i<u.l
 async function gz(t){if(typeof CompressionStream=='undefined')return null;try{const c=new CompressionStream('gzip'),w=c.writable.getWriter();w.write(new TextEncoder().encode(t));w.close();return new Uint8Array(await new Response(c.readable).arrayBuffer())}catch(e){return null}}
 async function ungz(u){const d=new DecompressionStream('gzip'),w=d.writable.getWriter();w.write(u);w.close();return new TextDecoder().decode(await new Response(d.readable).arrayBuffer())}
 const strip=a=>(a||[]).map(x=>{const{id,...d}=x;return{id,d}});
-function snapAll(){const o={v:1,at:Date.now(),me,objects:strip(S.obj.concat(S.trash||[])),budget:strip(Object.values(S.bud)),expenses:strip(S.exp),moves:strip(S.mv),staff:strip(S.staff),sup:S.sup,req:{},meta:{}};Object.keys(S.req).forEach(u=>{o.req[u]=strip(S.req[u])});Object.keys(S.meta).forEach(u=>{o.meta[u]=S.meta[u]});return o}
+function snapAll(){const o={v:1,at:Date.now(),me,objects:strip(S.obj.concat(S.trash||[])),budget:strip(Object.values(S.bud)),expenses:strip(S.exp),moves:strip(S.mv),staff:strip(S.staff),sup:S.sup,cvm:S.cvm||{},req:{},meta:{}};Object.keys(S.req).forEach(u=>{o.req[u]=strip(S.req[u])});Object.keys(S.meta).forEach(u=>{o.meta[u]=S.meta[u]});return o}
 function bkInit(){db.doc('meta/bk').onSnapshot(d=>{S.bk=(d.data()||{}).list||[];S.bkL=1;draw()},()=>{});if(FB){db.doc('meta/gd').onSnapshot(d=>{S.gd=d.data()||{};S.gdL=1;gdAuto();draw()},()=>{})}let n=0;const t=setInterval(()=>{if(++n>30){clearInterval(t);return}if(S.bkL&&S._o&&S._e&&S._b){clearInterval(t);setTimeout(()=>{if(!(S.bk||[]).some(x=>x.d==T())&&S.obj.length+(S.trash||[]).length>0)bkMake(1)},3000)}},2000)}
 async function bkMake(auto,tag){if(B.bkr)return;B.bkr=1;draw();try{const d=T()+(tag?'~'+tag:''),js=JSON.stringify(snapAll()),z=await gz(js),str=z?b64(z):js,sz=z?180000:100000,parts=[];for(let i=0;i<str.length;i+=sz)parts.push(str.slice(i,i+sz));
 for(let i=0;i<parts.length;i++){await db.doc('backups/'+d+'_'+i).set({i,z:z?1:0,d:parts[i]});await sl(W8)}
@@ -432,7 +432,7 @@ async function bkRestore(d){toast('Восстановление… не закр
 function remapOwner(sn){sn.req=sn.req||{};sn.meta=sn.meta||{};const st=new Set((sn.staff||[]).map(p=>p.id)),cand=Object.keys(sn.req).filter(u=>!st.has(u)),ow=sn.me&&!st.has(sn.me)?sn.me:cand.includes(me)?me:cand.sort((a,b)=>(sn.req[b]||[]).length-(sn.req[a]||[]).length)[0];if(ow&&ow!=me&&!st.has(me)){sn.req[me]=(sn.req[me]||[]).concat(sn.req[ow]||[]);delete sn.req[ow];if(sn.meta[ow]){sn.meta[me]=sn.meta[ow];delete sn.meta[ow]}}return sn}
 async function applySnap(sn){if(!sn||!Array.isArray(sn.objects))throw new Error('файл не похож на копию данных');remapOwner(sn);B.bkr=0;await bkMake(0,'pre');const P=OFF||FB?0:35,w=async(p,v)=>{await db.doc(p).set(v);if(P)await sl(P)},de=async p=>{await db.doc(p).delete();if(P)await sl(P)};
 for(const[c,arr,cur]of[['objects',sn.objects,S.obj.concat(S.trash||[])],['budget',sn.budget||[],Object.values(S.bud)],['expenses',sn.expenses||[],S.exp],['moves',sn.moves||[],S.mv],['staff',sn.staff||[],S.staff]]){const ids=new Set(arr.map(x=>x.id));for(const x of arr)await w(c+'/'+x.id,x.d);for(const x of cur)if(!ids.has(x.id))await de(c+'/'+x.id)}
-await w('meta/sup',{list:sn.sup||[]});
+await w('meta/sup',{list:sn.sup||[]});if(sn.cvm)await w('meta/cv',{map:sn.cvm});
 for(const u of new Set(Object.keys(sn.req).concat(Object.keys(S.req)))){const arr=sn.req[u]||[],ids=new Set(arr.map(x=>x.id));for(const x of arr)await w('zayavki/'+u+'/items/'+x.id,x.d);for(const x of(S.req[u]||[]))if(!ids.has(x.id))await de('zayavki/'+u+'/items/'+x.id)}
 for(const u of Object.keys(sn.meta))await w('zayavki/'+u+'/meta/s',{sites:sn.meta[u]});
 await sl(OFF?150:1500);S.staff.forEach(p=>push(p.id))}
@@ -980,57 +980,99 @@ function gdUI(){const g=S.gd||{},a=gdAgo();return `<div class=card><b>☁ Коп
 // ===== Конвейер: день цикла каждого объекта и отставание от графика (цель — договор с покупателем на 30-й день) =====
 // День 0 — дата покупки (deal.bd). Отметки этапов хранятся в deal.cv = {ключ: 'ГГГГ-ММ-ДД'}.
 const CVT=30,CVG=[['p','Подготовка'],['r','Ремонт'],['f','Мебель'],['s','Продажа'],['c','Деньги']],
- CVM=[['p1','p','Проверка объекта и офер',-14,-7],['p2','p','Проект, смета, бригада и материалы на Д1',-7,0],
-  ['r1','r','Демонтаж, электрика, сантехника',1,3],['r2','r','Стены, плитка',4,9],['r3','r','Потолки, полы, покраска',10,14],['r4','r','Двери, свет, монтаж мебели',15,19],['r5','r','Клининг и приёмка',20,20],
-  ['f1','f','Мебель заказана по чертежу',0,2],['f2','f','Мебель изготовлена',3,16],
-  ['s1','s','Предпродажа: визуализации, анонс, риелторы',12,12],['s2','s','Фото, видео, размещение везде',21,21],['s3','s','Задаток',22,28],['s4','s','Договор с покупателем',29,30],
-  ['c1','c','Расчёт и раздел прибыли',30,35]],
- CVC={ok:'#2b8a3e',yel:'#e67700',red:'var(--r)',none:'var(--m)'},CVL={red:0,yel:1,ok:2,none:3},
- cvAdd=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),cvDM=d=>d?d.slice(8,10)+'.'+d.slice(5,7):'',cvD=n=>'Д'+n;
-function cvCalc(o){const d=dd(o),cv=d.cv||{},st=d.st||'an',bd=okD(d.bd)?d.bd:'',sd=okD(d.sd)?d.sd:'',sold=st=='sold';
- if(!bd)return{o,st,bd:'',n:null,ms:[],late:[],lag:0,lvl:'none',now:[],next:null,sold,sd,cyc:null};
- const n=Math.round((Date.parse(T())-Date.parse(bd))/864e5),
-  ms=CVM.map(([k,g,name,s,e])=>({k,g,name,s,e,due:cvAdd(bd,e),done:okD(cv[k])?cv[k]:''}));
- // этап не считается просроченным, если позже в той же группе уже что-то отмечено (перекрыт), а подготовка — после покупки
- ms.forEach(m=>{m.skip=!m.done&&(ms.some(x=>x.g==m.g&&x.done&&x.e>m.e)||(m.g=='p'&&n>=0));m.late=!m.done&&!m.skip&&n>m.e?n-m.e:0;m.now=!m.done&&!m.skip&&n>=m.s&&n<=m.e});
- const late=ms.filter(m=>m.late).sort((a,b)=>b.late-a.late),lag=late.length?late[0].late:0,
-  next=ms.filter(m=>!m.done&&!m.skip&&!m.late).sort((a,b)=>a.e-b.e)[0]||null,
-  cyc=sold&&sd?Math.round((Date.parse(sd)-Date.parse(bd))/864e5):n,
-  lvl=sold?(cyc<=CVT?'ok':'red'):lag>3||n>CVT?'red':lag>0?'yel':'ok';
- return{o,st,bd,n,ms,late,lag,next,now:ms.filter(m=>m.now),lvl,cyc,sd,sold}}
-function cvSet(id,k,v){if(v&&!okD(v)){toast('Неверная дата — проверьте год');draw();return}dset(id,'cv.'+k,v||'')}
-function cvGrp(id,g){const d=dget(id),t=T();d.cv=d.cv||{};let n=0;CVM.forEach(m=>{if(m[1]==g&&!okD(d.cv[m[0]])){d.cv[m[0]]=t;n++}});if(n){dput(id,d);toast('Отмечено выполненным: '+n)}}
-function cvOpen(id){tab='obj';B['ob'+id]=1;B['dl'+id]=1;draw();try{scrollTo(0,0)}catch(e){}}
-function cvCard(c){const o=c.o,k='cv'+o.id,op=!!B[k],n=c.n,col=CVC[c.lvl],pct=Math.max(0,Math.min(100,n/CVT*100)),
-  day=n<0?'до покупки '+(-n)+' дн.':'день '+n+' из '+CVT,
-  L=c.late[0],more=c.late.length-1,
-  stl=c.lvl=='ok'?`<span class=ok>✓ идёт по графику</span>`:L?`<span class=${c.lvl=='red'?'bad':''} style="${c.lvl=='yel'?'color:#e67700':''}">⚠ отстаёт на ${c.lag} дн.: ${E(L.name)} (срок ${cvD(L.e)}, ${cvDM(L.due)})${more>0?' · ещё просрочено: '+more:''}</span>`:`<span class=bad>⚠ ${CVT} дней прошли, договора нет</span>`,
-  now=c.now.length?'Сейчас по графику: '+c.now.map(m=>E(m.name)).join('; '):'',
-  nx=c.next?'Дальше: '+E(c.next.name)+' — к '+cvD(c.next.e)+' ('+cvDM(c.next.due)+')':'';
- return `<details class=card style="border-left:6px solid ${col}" data-d="${k}" ontoggle="tgl(this)" ${op?'open data-l=1':''}><summary>${dot(o.id)}<b>${E(o.name)}</b> <span class=tag style="background:${col};color:#fff">${day}${n>CVT?' · +'+(n-CVT):''}</span>
- <div class=bar style="position:relative"><i style="width:${pct}%;background:${col}"></i></div>
- <small>${stl}</small>${c.ms.some(m=>m.done)?'':`<br><small class=m>Этапы ещё не отмечены — откройте и отметьте, что уже сделано.</small>`}${now||nx?`<br><small class=m>${[now,nx].filter(Boolean).join(' · ')}</small>`:''}</summary>${op?cvDet(c):''}</details>`}
-function cvDet(c){const id=c.o.id;let h=`<small class=m>День 0 — покупка ${rdt(c.bd)}. Отмечайте этап, когда он готов: «✓ сегодня» или «другая дата». Снять отметку — впишите 0 в дату.</small>`;
- CVG.forEach(([g,gn])=>{const L=c.ms.filter(m=>m.g==g).sort((a,b)=>a.e-b.e),left=L.filter(m=>!m.done&&!m.skip).length,all=L.every(m=>m.done);
-  h+=`<div class=row style="margin-top:12px"><b>${gn}</b>${left?`<a class=tag onclick="cvGrp('${id}','${g}')">✓ отметить весь этап</a>`:all?'<small class=ok>✓ готово</small>':''}</div>`;
-  h+=L.map(m=>{const ic=m.done?'<span class=ok>✓</span>':m.late?'<span class=bad>⚠</span>':m.skip?'<span class=m>–</span>':m.now?'<span style="color:#e67700">●</span>':'<span class=m>○</span>',
-   sub=(m.s==m.e?cvD(m.e):cvD(m.s)+'…'+cvD(m.e))+' · до '+cvDM(m.due)+(m.late?` · <span class=bad>просрочено на ${m.late} дн.</span>`:m.skip?' · пропущено':'');
-   const dk='cvd'+id+m.k,fld=m.done||B[dk];
-   return `<div style="display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--l);padding:6px 0 2px">${ic}<div>${E(m.name)}<br><small class=m>${sub}</small></div><div style="${fld?'width:150px':'text-align:center'}">${fld?`<input type=date value="${E(m.done)}" onchange="cvSet('${id}','${m.k}',this.value)" title="Дата, когда этап готов. 0 — снять отметку">`:`<button class=g style="width:auto;padding:6px 10px;margin:0;font-size:13px" onclick="cvSet('${id}','${m.k}',T())">✓ сегодня</button><br><a class=m style="font-size:12px" onclick="B['${dk}']=1;draw()">другая дата</a>`}</div></div>`}).join('')});
- return h+`<button class=g style="margin-top:12px" onclick="cvOpen('${id}')">Открыть сделку объекта</button>`}
-function cv(){const A=S.obj.filter(o=>!o.arch&&(dd(o).st||'an')!='sold').map(cvCalc),act=A.filter(c=>c.bd).sort((a,b)=>CVL[a.lvl]-CVL[b.lvl]||b.lag-a.lag||b.n-a.n),nob=A.filter(c=>!c.bd),
-  sold=S.obj.concat().map(cvCalc).filter(c=>c.sold&&c.sd).sort((a,b)=>b.sd.localeCompare(a.sd)),okS=sold.filter(c=>c.cyc>0),avg=okS.length?Math.round(okS.reduce((s,c)=>s+c.cyc,0)/okS.length):null,
-  bad=act.filter(c=>c.lvl!='ok').length,fast=okS.filter(c=>c.cyc<=CVT).length;
- return `<h2>Конвейер</h2><small class=m>Цель — договор с покупателем на ${CVT}-й день после покупки. День 0 — дата покупки в «Сделке» объекта.</small>
- <div class=card><div class=row><span>В работе: <b>${act.length}</b></span><span class="${bad?'bad':'ok'}">Отстают: <b>${bad}</b></span><span>Средний цикл продаж: <b>${avg==null?'—':avg+' дн.'}</b></span></div></div>`
- +(act.length?act.map(cvCard).join(''):`<div class=card><small class=m>Нет объектов в работе с датой покупки.</small></div>`)
- +(nob.length?`<h3>Без даты покупки</h3><div class=card><small class=m>Укажите дату покупки (или плановую) в «Сделке» — начнётся отсчёт дней.</small>${nob.map(c=>`<div class=row>${dot(c.o.id)}<span style="flex:1">${E(c.o.name)}</span><button class=g style="width:auto;padding:6px 10px;margin:0" onclick="cvOpen('${c.o.id}')">Сделка</button></div>`).join('')}</div>`:'')
- +(sold.length?`<h3>Проданные</h3><div class=card><small class=m>Дней от покупки до продажи. В ${CVT} дней уложились: ${fast} из ${okS.length}.</small>${sold.map(c=>`<div class=row><span style="flex:1">${dot(c.o.id)}${E(c.o.name)}${c.o.arch?' <span class=tag>архив</span>':''}<br><small class=m>${rdt(c.bd)} → ${rdt(c.sd)}</small></span>${c.cyc>0?`<b class="${c.cyc<=CVT?'ok':''}">${c.cyc} дн.</b>`:`<small class=bad style="text-align:right">проверьте даты<br>в «Сделке»</small>`}</div>`).join('')}</div>`:'')}
+  // график: [ключ, группа, название, с дня, по день]; Д2 — день покупки (дата покупки в «Сделке»)
+  CVM=[['a1','p','Анализ: отбор, расчёт, осмотр',1,1],['a2','p','Покупка: торг, задаток, сделка',2,2],
+   ['w1','r','Старт: проект, смета, бригада, материалы, монтаж и демонтаж стен',3,4],['w2','r','Черновые: электричество, сантехника',5,7],['w3','r','Малярные работы и плитка',8,13],['w4','r','Полы, мебель, покраска и обои, двери',14,19],['w5','r','Свет и потолок',20,22],['w6','r','Клининг и приёмка',23,23],
+   ['m1','f','Мебель заказана по чертежу',3,4],['m2','f','Мебель изготовлена',5,13],
+   ['t1','s','Размещение: фото, видео, объявления',24,24],['t2','s','Показы, торг, задаток',25,29],['t3','s','Договор с покупателем',30,30],
+   ['c1','c','Расчёт и раздел прибыли',30,35]],
+  CVMIG={a1:'p1',w1:'r1',w2:'r1',w3:'r2',w4:'r4',w5:'r4',w6:'r5',m1:'f1',m2:'f2',t1:'s2',t2:'s3',t3:'s4'}, // отметки прежнего графика
+  // закупки и оплаты: [ключ, название, к какому дню, этап графика, после которого закупка точно сделана, короткое имя]
+  CVZ=[['z0','Покупка: нотариус, госпошлина, аванс',2,'a2','Покупка'],['z1','Старт: проект, демонтаж и монтаж стен',3,'w1','Старт'],['zm','Мебель на заказ: заказ и предоплата',4,'m1','Мебель на заказ'],['z2','Черновые: электричество, сантехника',4,'w2','Черновые'],['z3','Малярные работы и плитка',7,'w3','Малярка, плитка'],['z4','Полы, покраска и обои, двери, сантехника',13,'w4','Полы, двери'],['z5','Свет и потолок',19,'w5','Свет, потолок'],['z6','Клининг и наполнение: мебель, техника, шторы, декор',22,'w6','Наполнение'],['zb','Бригада: расчёт за работы',23,'','Бригада'],['z7','Продажа: комуслуги',30,'t3','Продажа']],
+  CVZC={'нотариус':'z0','государственная пошлина':'z0','госпошлина':'z0','аванс (до оформлении)':'z0','техпроект':'z1','перепланировака':'z1','перепланировка':'z1','демонтаж и монтаж':'z1','демонтаж стен':'z1','монтаж\\демонтаж':'z1','кладка':'z1','межкомнатное окна':'z1','переоборудование':'z1','мебель корпусная':'zm','проведение сантехники':'z2','вывод кондиционера':'z2','установка кондиционера':'z2','установка вытяжка':'z2','батарея':'z2','выравнивание стен':'z3','укладка плитки':'z3','наливной пол':'z3','пена':'z3','подоконники и откосы':'z3','уголок':'z3','левкас':'z3','кафель':'z3','отделка':'z3','укладка полы':'z4','бамбук':'z4','обои':'z4','установка двери':'z4','порог':'z4','подшторник':'z4','потолок':'z5','вытяжка':'z5','клининг':'z6','мебель каспи':'z6','предметы для интерьера':'z6','шторы':'z6','ковер':'z6','техника':'z6','бригада':'zb','комуслуги до продажи':'z7'},
+  CVZG={'Черновая отделка':'z2','Предчистовая отделка':'z4','Чистовая отделка':'z6','Услуги строителей':'zb','Мебель на заказ':'zm','Прочее':'z1'},
+  CVC={ok:'#2b8a3e',yel:'#e67700',red:'var(--r)',none:'var(--m)'},CVL={red:0,yel:1,ok:2,none:3},
+  cvAdd=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),cvDM=d=>d?d.slice(8,10)+'.'+d.slice(5,7):'',cvD=n=>'Д'+n;
+ function cvZOf(g,c){const ov=(S.cvm||{})[g+'|'+c];if(ov&&CVZ.some(z=>z[0]==ov))return ov;const k=String(c||'').toLowerCase().trim(),ch=g=='Черновая отделка';
+  if(k=='электричество')return ch||g=='Услуги строителей'?'z2':'z5';
+  if(k=='сантехника')return ch?'z2':'z4';
+  if(/вод[ао]эмульс|краск/.test(k))return ch?'z3':'z4';
+  if(k=='мебель')return g=='Мебель на заказ'?'zm':'z6';
+  if(k=='мусор')return ch?'z1':g=='Предчистовая отделка'?'z4':'z6';
+  return CVZC[k]||CVZG[g]||'z6'}
+ // закупки объекта по графику: план из бюджета, оплачено из расходов
+ function cvZs(o,ms,n,cv,bd){const G={};CVZ.forEach(([k,name,day,mk,sh])=>G[k]={k,name,day,mk,sh,due:bd?cvAdd(bd,day-2):'',P:0,F:0,cats:[]});
+  // расходы без категории делим между закупками своего этапа пропорционально плану бюджета этого этапа
+  const U={},W={},add=(z,r,sh)=>{z.P+=r.p*sh;z.F+=r.f*sh;if(sh<1)z.est=(z.est||0)+r.f*sh;z.cats.push(sh<1?{...r,p:r.p*sh,f:r.f*sh,sh}:r)};
+  pfd(o).forEach(r=>{if((!r.c||r.c=='Без категории')&&!(S.cvm||{})[r.g+'|'+r.c]){(U[r.g]=U[r.g]||[]).push(r);return}const z=G[cvZOf(r.g,r.c)];add(z,r,1);W[r.g+'|'+z.k]=(W[r.g+'|'+z.k]||0)+r.p});
+  Object.entries(U).forEach(([g,rs])=>{const ks=CVZ.map(x=>x[0]).filter(k=>W[g+'|'+k]>0),tw=sum$(ks,k=>W[g+'|'+k]);rs.forEach(r=>{if(!tw||ks.length==1)return add(G[ks[0]||CVZG[g]||'z6'],r,1);ks.forEach(k=>add(G[k],r,W[g+'|'+k]/tw))})});
+  return CVZ.map(x=>G[x[0]]).filter(z=>z.P>0||z.F>0).map(z=>{const m=ms.find(x=>x.k==z.mk),man=okD(cv[z.k])?cv[z.k]:'',paid=z.P>0&&z.F>=z.P*.95;
+   z.P=Math.round(z.P);z.F=Math.round(z.F);z.est=Math.round(z.est||0);z.left=Math.max(0,z.P-z.F);z.man=man;z.how=man?'закуплено '+cvDM(man):m&&(m.done||m.skip)?'этап готов':paid?'оплачено':'';z.done=!!z.how;
+   z.late=n!=null&&!z.done&&n>z.day?n-z.day:0;z.soon=n!=null&&!z.done&&!z.late&&z.day-n<=3;return z})}
+ function cvCalc(o){const d=dd(o),cv=d.cv||{},st=d.st||'an',bd=okD(d.bd)?d.bd:'',sd=okD(d.sd)?d.sd:'',sold=st=='sold';
+  if(!bd)return{o,st,bd:'',n:null,ms:[],zs:cvZs(o,[],null,cv,''),late:[],zlate:[],lag:0,zlag:0,lvl:'none',now:[],next:null,sold,sd,cyc:null};
+  const n=Math.round((Date.parse(T())-Date.parse(bd))/864e5)+2,
+   mk=k=>k in cv?(okD(cv[k])?cv[k]:''):(CVMIG[k]&&okD(cv[CVMIG[k]])?cv[CVMIG[k]]:''),
+   ms=CVM.map(([k,g,name,s,e])=>({k,g,name,s,e,due:cvAdd(bd,e-2),done:k=='a2'&&n>=2?bd:mk(k)}));
+  // этап не считается просроченным, если позже в той же группе уже что-то отмечено (перекрыт), а подготовка — после покупки
+  ms.forEach(m=>{m.skip=!m.done&&(ms.some(x=>x.g==m.g&&x.done&&x.e>m.e)||(m.g=='p'&&n>=2));m.late=!m.done&&!m.skip&&n>m.e?n-m.e:0;m.now=!m.done&&!m.skip&&n>=m.s&&n<=m.e});
+  const zs=cvZs(o,ms,n,cv,bd),zlate=zs.filter(z=>z.late).sort((a,b)=>b.late-a.late),
+   late=ms.filter(m=>m.late).sort((a,b)=>b.late-a.late),lag=late.length?late[0].late:0,zlag=zlate.length?zlate[0].late:0,mx=Math.max(lag,zlag),
+   next=ms.filter(m=>!m.done&&!m.skip&&!m.late).sort((a,b)=>a.e-b.e)[0]||null,
+   cyd=sold&&sd?Math.round((Date.parse(sd)-Date.parse(bd))/864e5):null,cyc=cyd!=null?cyd+2:n,
+   lvl=sold?(cyc<=CVT?'ok':'red'):mx>3||n>CVT?'red':mx>0?'yel':'ok';
+  return{o,st,bd,n,ms,zs,late,zlate,lag,zlag,next,now:ms.filter(m=>m.now),lvl,cyc,cyd,sd,sold}}
+ function cvSet(id,k,v){if(v&&!okD(v)){toast('Неверная дата — проверьте год');draw();return}dset(id,'cv.'+k,v||'')}
+ function cvGrp(id,g){const d=dget(id),t=T();d.cv=d.cv||{};let n=0;CVM.forEach(m=>{if(m[1]==g&&!okD(d.cv[m[0]])){d.cv[m[0]]=t;n++}});if(n){dput(id,d);toast('Отмечено выполненным: '+n)}}
+ function cvZMove(k,z){const m=Object.assign({},S.cvm||{});m[k]=z;S.cvm=m;draw();Promise.resolve(db.doc('meta/cv').set({map:m})).then(()=>toast('Категория перенесена — для всех объектов ✓'),e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))}
+ function cvOpen(id){tab='obj';B['ob'+id]=1;B['dl'+id]=1;draw();try{scrollTo(0,0)}catch(e){}}
+ function cvCard(c){const o=c.o,k='cv'+o.id,op=!!B[k],n=c.n,col=CVC[c.lvl],pct=Math.max(0,Math.min(100,n/CVT*100)),
+   day=n<2?'до покупки '+(2-n)+' дн.':'день '+n+' из '+CVT,
+   L=c.late[0],more=c.late.length-1,ZL=c.zlate[0],ZS=c.zs.filter(z=>z.soon).sort((a,b)=>a.day-b.day)[0],
+   stl=L?`<span class=${c.lag>3?'bad':''} style="${c.lag>3?'':'color:#e67700'}">⚠ отстаёт на ${c.lag} дн.: ${E(L.name)} (срок ${cvD(L.e)}, ${cvDM(L.due)})${more>0?' · ещё просрочено: '+more:''}</span>`:n>CVT?`<span class=bad>⚠ ${CVT} дней прошли, договора нет</span>`:`<span class=ok>✓ этапы идут по графику</span>`,
+   zl=ZL?`<br><small class=${ZL.late>3?'bad':''} style="${ZL.late>3?'':'color:#e67700'}">🛒 закупка просрочена на ${ZL.late} дн.: ${E(ZL.name)} (к ${cvD(ZL.day)}, ${cvDM(ZL.due)})${ZL.left?', осталось оплатить '+F(ZL.left)+' ₸':''}${c.zlate.length>1?' · ещё: '+(c.zlate.length-1):''}</small>`:ZS?`<br><small style="color:#e67700">🛒 скоро закупка: ${E(ZS.name)} — к ${cvD(ZS.day)} (${cvDM(ZS.due)})${ZS.left?', '+F(ZS.left)+' ₸':''}</small>`:'',
+   now=c.now.length?'Сейчас по графику: '+c.now.map(m=>E(m.name)).join('; '):'',
+   nx=c.next?'Дальше: '+E(c.next.name)+' — к '+cvD(c.next.e)+' ('+cvDM(c.next.due)+')':'';
+  return `<details class=card style="border-left:6px solid ${col}" data-d="${k}" ontoggle="tgl(this)" ${op?'open data-l=1':''}><summary>${dot(o.id)}<b>${E(o.name)}</b> <span class=tag style="background:${col};color:#fff">${day}${n>CVT?' · +'+(n-CVT):''}</span>
+  <div class=bar style="position:relative"><i style="width:${pct}%;background:${col}"></i></div>
+  <small>${stl}</small>${zl}${c.ms.some(m=>m.done&&m.g!='p')?'':`<br><small class=m>Этапы ещё не отмечены — откройте и отметьте, что уже сделано.</small>`}${now||nx?`<br><small class=m>${[now,nx].filter(Boolean).join(' · ')}</small>`:''}</summary>${op?cvDet(c):''}</details>`}
+ function cvDet(c){const id=c.o.id;let h=`<small class=m>Д2 — покупка ${rdt(c.bd)}. Отмечайте этап, когда он готов: «✓ сегодня» или «другая дата». Снять отметку — сотрите дату.</small>`;
+  CVG.forEach(([g,gn])=>{const L=c.ms.filter(m=>m.g==g).sort((a,b)=>a.e-b.e),left=L.filter(m=>!m.done&&!m.skip).length,all=L.every(m=>m.done);
+   h+=`<div class=row style="margin-top:12px"><b>${gn}</b>${left?`<a class=tag onclick="cvGrp('${id}','${g}')">✓ отметить весь этап</a>`:all?'<small class=ok>✓ готово</small>':''}</div>`;
+   h+=L.map(m=>{const ic=m.done?'<span class=ok>✓</span>':m.late?'<span class=bad>⚠</span>':m.skip?'<span class=m>–</span>':m.now?'<span style="color:#e67700">●</span>':'<span class=m>○</span>',
+    sub=(m.s==m.e?cvD(m.e):cvD(m.s)+'…'+cvD(m.e))+' · до '+cvDM(m.due)+(m.late?` · <span class=bad>просрочено на ${m.late} дн.</span>`:m.skip?' · пропущено':'');
+    const dk='cvd'+id+m.k,fld=m.done||B[dk];
+    if(m.k=='a2'&&c.n>=2)return `<div style="display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--l);padding:6px 0 2px">${ic}<div>${E(m.name)}<br><small class=m>${cvD(2)} · ${rdt(c.bd)} — дата покупки из «Сделки»</small></div><div></div></div>`;
+    return `<div style="display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--l);padding:6px 0 2px">${ic}<div>${E(m.name)}<br><small class=m>${sub}</small></div><div style="${fld?'width:150px':'text-align:center'}">${fld?`<input type=date value="${E(m.done)}" onchange="cvSet('${id}','${m.k}',this.value)" title="Дата, когда этап готов. Сотрите — снять отметку">`:`<button class=g style="width:auto;padding:6px 10px;margin:0;font-size:13px" onclick="cvSet('${id}','${m.k}',T())">✓ сегодня</button><br><a class=m style="font-size:12px" onclick="B['${dk}']=1;draw()">другая дата</a>`}</div></div>`}).join('')});
+  return h+cvZDet(c)+`<button class=g style="margin-top:12px" onclick="cvOpen('${id}')">Открыть сделку объекта</button>`}
+ function cvZDet(c){const id=c.o.id,zs=c.zs;
+  if(!zs.length)return `<div class=row style="margin-top:14px"><b>Закупки по графику</b></div><small class=m>У объекта нет бюджета — сформируйте его во вкладке «Объекты», и здесь появятся закупки со сроками.</small>`;
+  const tp=sum$(zs,z=>z.P),tf=sum$(zs,z=>z.F);
+  return `<div class=row style="margin-top:14px"><b>Закупки и оплаты по графику</b><small class=m>план ${F(tp)} · оплачено ${F(tf)}</small></div><small class=m>Материалы этапа покупаются к сроку. Закупка считается сделанной, если оплачено 95% плана, этап отмечен готовым или нажато «✓ закуплено».</small>`
+  +zs.map(z=>{const ic=z.done?'<span class=ok>✓</span>':z.late?'<span class=bad>⚠</span>':z.soon?'<span style="color:#e67700">●</span>':'<span class=m>○</span>',
+   ck='cvz'+id+z.k,op=!!B[ck],
+   sub=`к ${cvD(z.day)} · до ${cvDM(z.due)}${z.late?` · <span class=bad>просрочено на ${z.late} дн.</span>`:''}`,
+   mo=`план ${F(z.P)} · оплачено ${F(z.F)}${z.left&&!z.done?` · <b>осталось ${F(z.left)}</b>`:''}`+(z.est>0?`<br><small class=m>в т. ч. ≈${F(z.est)} — оплаты без категории, разделены по плану этапа</small>`:''),
+   cats=op?z.cats.slice().sort((a,b)=>b.p-a.p).map(r=>`<div class=row style="font-size:13px;gap:6px"><span style="flex:1">${E(r.c||'Без категории')} <small class=m>${E(r.g)}${r.sh?' · доля '+Math.round(r.sh*100)+'%':''}</small><br><small class=m>план ${F(Math.round(r.p))} · оплачено ${F(Math.round(r.f))}</small></span><select style="width:140px;font-size:12px;padding:4px;margin:0" data-k="${E(r.g+'|'+r.c)}" onchange="cvZMove(this.dataset.k,this.value)">${CVZ.map(x=>`<option value=${x[0]} ${x[0]==z.k?'selected':''}>${cvD(x[2])} · ${E(x[4])}</option>`).join('')}</select></div>`).join('')+'<small class=m>Если категория попала не в ту закупку — выберите другую. Перенос действует для всех объектов.</small>':'';
+   return `<div style="border-top:1px solid var(--l);padding:6px 0 2px"><div style="display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center">${ic}<div>${E(z.name)}<br><small class=m>${sub}</small><br><small>${mo}</small>${z.done?`<br><small class=ok>✓ ${E(z.how)}</small>`:''}</div><div style="text-align:center">${z.man?`<a style="font-size:12px" onclick="cvSet('${id}','${z.k}','')">снять</a>`:z.done?'':`<button class=g style="width:auto;padding:6px 10px;margin:0;font-size:13px" onclick="cvSet('${id}','${z.k}',T())">✓ закуплено</button>`}</div></div><a style="font-size:12px" onclick="B['${ck}']=${op?0:1};draw()">${op?'скрыть категории':'категории'} (${z.cats.length})</a>${cats}</div>`}).join('')}
+ // блок для вкладки «Объекты»: бюджет, разложенный по срокам закупок
+ function cvZBud(o){const c=cvCalc(o),zs=c.zs;if(!zs.length)return'';const tp=sum$(zs,z=>z.P);
+  return `<details class=card style="margin:6px 0;padding:8px"><summary><b>Бюджет по графику закупок</b> <small class=m>${F(tp)} ₸</small></summary><small class=m>Сколько денег и к какому дню нужно по графику конвейера${c.bd?' (Д2 — покупка '+rdt(c.bd)+')':' — даты появятся, когда в «Сделке» будет дата покупки'}. Категории бюджета разложены по закупкам автоматически; перенести категорию можно во вкладке «Конвейер».</small>${zs.map(z=>`<div class=row><span style="flex:1">${cvD(z.day)}${z.due?' · '+cvDM(z.due):''} — ${E(z.name)}${z.done?' <small class=ok>✓</small>':''}</span><b>${F(z.P)} ₸</b></div>`).join('')}<div class=row><b>Итого</b><b>${F(tp)} ₸</b></div></details>`}
+ function cv(){const A=S.obj.filter(o=>!o.arch&&(dd(o).st||'an')!='sold').map(cvCalc),act=A.filter(c=>c.bd).sort((a,b)=>CVL[a.lvl]-CVL[b.lvl]||Math.max(b.lag,b.zlag)-Math.max(a.lag,a.zlag)||b.n-a.n),nob=A.filter(c=>!c.bd),
+   sold=S.obj.concat().map(cvCalc).filter(c=>c.sold&&c.sd).sort((a,b)=>b.sd.localeCompare(a.sd)),okS=sold.filter(c=>c.cyd>0),avg=okS.length?Math.round(okS.reduce((s,c)=>s+c.cyc,0)/okS.length):null,
+   bad=act.filter(c=>c.lvl!='ok').length,fast=okS.filter(c=>c.cyc<=CVT).length,
+   pay=[];act.forEach(c=>c.zs.forEach(z=>{if(!z.done&&z.left>0&&z.day-c.n<=14)pay.push({c,z,in:z.day-c.n})}));pay.sort((a,b)=>a.in-b.in);
+  const od=sum$(pay.filter(p=>p.in<0),p=>p.z.left),d7=sum$(pay.filter(p=>p.in>=0&&p.in<=7),p=>p.z.left);
+  return `<h2>Конвейер</h2><small class=m>Цель — договор с покупателем на Д${CVT}. Д1 — анализ, Д2 — покупка (дата покупки в «Сделке»), Д3–23 — ремонт и мебель, Д24–30 — продажа.</small>
+  <div class=card><div class=row><span>В работе: <b>${act.length}</b></span><span class="${bad?'bad':'ok'}">Отстают: <b>${bad}</b></span><span>Средний цикл: <b>${avg==null?'—':'Д'+avg}</b></span></div><div class=row style="margin-top:6px"><span>🛒 Оплатить за 7 дней: <b>${F(d7)} ₸</b></span>${od?`<span class=bad>Просрочено: <b>${F(od)} ₸</b></span>`:''}</div>${pay.length?`<details style="margin-top:6px"><summary><small>Календарь закупок на 2 недели (${pay.length})</small></summary>${pay.map(p=>`<div class=row style="font-size:13px"><span style="flex:1">${dot(p.c.o.id)}${E(p.c.o.name)}<br><small class=m>${E(p.z.name)} · к ${cvD(p.z.day)}, ${cvDM(p.z.due)}${p.in<0?` · <span class=bad>просрочено ${-p.in} дн.</span>`:p.in==0?' · сегодня':''}</small></span><b class="${p.in<0?'bad':''}">${F(p.z.left)}</b></div>`).join('')}</details>`:''}</div>`
+  +(act.length?act.map(cvCard).join(''):`<div class=card><small class=m>Нет объектов в работе с датой покупки.</small></div>`)
+  +(nob.length?`<h3>Без даты покупки</h3><div class=card><small class=m>Укажите дату покупки (или плановую) в «Сделке» — начнётся отсчёт дней.</small>${nob.map(c=>`<div class=row>${dot(c.o.id)}<span style="flex:1">${E(c.o.name)}</span><button class=g style="width:auto;padding:6px 10px;margin:0" onclick="cvOpen('${c.o.id}')">Сделка</button></div>`).join('')}</div>`:'')
+  +(sold.length?`<h3>Проданные</h3><div class=card><small class=m>День договора по схеме: Д2 — покупка, цель — Д${CVT}. Уложились: ${fast} из ${okS.length}.</small>${sold.map(c=>`<div class=row><span style="flex:1">${dot(c.o.id)}${E(c.o.name)}${c.o.arch?' <span class=tag>архив</span>':''}<br><small class=m>${rdt(c.bd)} → ${rdt(c.sd)}</small></span>${c.cyd>0?`<b class="${c.cyc<=CVT?'ok':''}">Д${c.cyc}</b>`:`<small class=bad style="text-align:right">проверьте даты<br>в «Сделке»</small>`}</div>`).join('')}</div>`:'')}
 const VW={home,cv,req,exp,obj,sup,ppl};
 function draw(){if(!db)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#app').contains(a)){dirty=1;return}dirty=0;
 const t=own?[['home','Сводка'],['cv','Конвейер'],['req','Заявки'],['exp','Расходы'],['obj','Объекты'],['sup','Поставщики'],['ppl','Ещё']]:FB&&window.FBROLE=='s'?[['sp','Заявки']]:[['req','Заявки']];
 $('#app').innerHTML=(FB?syncChip():'')+VW[tab]()+(FB&&!own?fbFoot():'')+`<nav>${t.map(x=>`<a class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';draw();try{scrollTo(0,0)}catch(e){}"><span class=ni>${NI[x[0]]||''}</span>${x[1]}</a>`).join('')}</nav>`}
-const VER='версия 29.11-54';
+const VER='версия 29.11-55';
 const dn=(s,a)=>a.some(x=>x.name==s.name&&x.phone!=s.phone)?s.name+' · '+String(s.cat||s.phone).split(',')[0]:s.name,supsave=L=>{S.sup=L;Promise.resolve(db.doc('meta/sup').set({list:L})).then(()=>{},e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))},dg=p=>String(p||'').replace(/\D/g,'');
 function supDL(){return `<datalist id=sups>${S.sup.map(s=>`<option value="${E(dn(s,S.sup))}" label="${E((s.cat||'')+' · '+(s.phone||''))}"></option>`).join('')}</datalist>`}
 function supSel(u,i,v){const r=R(u,i),e=S.sup.find(s=>dn(s,S.sup)==v)||S.sup.find(s=>s.name==v);if(e){r.sup=e.name;r.ph=e.phone;toast('Подставлен телефон: '+e.phone)}else r.sup=v;save(u,r)}
