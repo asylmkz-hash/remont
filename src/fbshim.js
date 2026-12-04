@@ -122,11 +122,11 @@ var db={collection:function(p){return{doc:function(id){return docRef(p+'/'+id)},
 /* ---------- файлы ---------- */
 var TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 function tr(n){return String(n).replace(/[а-яё]/gi,function(c){var l=c.toLowerCase(),t=TR[l]||'';return c===l?t:(t.charAt(0).toUpperCase()+t.slice(1))})}
-function mimeOf(n){return /\.json$/i.test(n)?'application/json':/\.xlsx$/i.test(n)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/octet-stream'}
+function mimeOf(n){return /\.json$/i.test(n)?'application/json':/\.ics$/i.test(n)?'text/calendar;charset=utf-8':/\.xlsx$/i.test(n)?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/octet-stream'}
 var downloads={save:function(o){
  var name=o.filename,data=o.data,mime=mimeOf(name),blob=new Blob([data],{type:mime}),f=null;try{f=new File([blob],name,{type:mime})}catch(e){}
  var anchor=function(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=tr(name);document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},5000)};
- if(f&&navigator.canShare&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare({files:[f]}))
+ if(f&&!/\.ics$/i.test(name)&&navigator.canShare&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare({files:[f]}))
   return navigator.share({files:[f],title:name}).catch(function(e){if(e&&e.name=='AbortError'){var x=new Error('declined');x.code='declined';throw x}anchor()});
  anchor();return Promise.resolve()}};
 
