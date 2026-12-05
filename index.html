@@ -1057,7 +1057,7 @@ const CVT=30,CVG=[['p','Подготовка'],['r','Ремонт'],['f','Меб
   if(!bd)return{o,st,bd:'',n:null,ms:[],zs:cvZs(o,[],null,cv,''),late:[],zlate:[],soon:[],zsoon:[],lag:0,zlag:0,lvl:'none',now:[],next:null,sold,sd,cyc:null,chk,bdx:false,fin:'',nm:false};
   const n=cvDd(t,bd)+2,
    raw=k=>k in cv?(okD(cv[k])?cv[k]:''):(CVMIG[k]&&okD(cv[CVMIG[k]])?cv[CVMIG[k]]:''),
-   ms=CVM.map(([k,g,name,s,e])=>{const r=raw(k),pl=okD(cp[k])?cp[k]:r>t?r:'',gd=cvAdd(bd,e-2);return{k,g,name,s,e,gdue:gd,plan:pl,due:pl||gd,done:k=='a2'&&n>=2?bd:r&&r<=t?r:''}});
+   ms=CVM.map(([k,g,name,s,e])=>{const r=raw(k),pl=okD(cp[k])?cp[k]:r>t?r:'',gd=cvAdd(bd,e-2);return{k,g,name,s,e,gs:cvAdd(bd,s-2),gdue:gd,plan:pl,due:pl||gd,done:k=='a2'&&n>=2?bd:r&&r<=t?r:''}});
   // этап не считается просроченным, если позже в той же группе уже что-то отмечено (перекрыт), а подготовка — после покупки
   ms.forEach(m=>{m.skip=!m.done&&(ms.some(x=>x.g==m.g&&x.done&&x.e>m.e)||(m.g=='p'&&n>=2));const k=cvDd(m.due,t);m.in=k;m.late=!m.done&&!m.skip&&k<0?-k:0;m.soon=!m.done&&!m.skip&&k>=0&&k<=CVW;m.now=!m.done&&!m.skip&&n>=m.s&&n<=m.e});
   // договор с покупателем отмечен — цикл закончен, осталось оформить продажу в «Сделке»
@@ -1154,7 +1154,7 @@ const CVT=30,CVG=[['p','Подготовка'],['r','Ремонт'],['f','Меб
  // сроки в календарь телефона (.ics): напоминание за 2 дня в 9:00 и в день срока
  const cvIcsBtn=id=>`<button class=g style="margin-top:10px" onclick="event.stopPropagation();cvIcs(${id?`'${id}'`:''})">📅 Сроки в календарь телефона</button><small class=m>Телефон сам напомнит за ${CVW} дня и в день срока — даже когда приложение закрыто. Откройте скачанный файл и добавьте события в календарь. Если даты изменятся — скачайте файл заново.</small>`;
  function cvIcs(id){const t=T(),ev=[];S.obj.filter(o=>!o.arch&&(dd(o).st||'an')!='sold'&&(!id||o.id==id)).map(cvCalc).forEach(c=>{if(!c.bd||c.bdx||c.fin)return;const nm=c.o.name;
-   c.ms.forEach(m=>{if(!m.done&&!m.skip&&m.g!='c'&&m.due>=t)ev.push([c.o.id+'-'+m.k,m.due,nm+': '+m.name,(m.plan?'Срок по вашему плану':'Срок по графику: '+cvD(m.e))+'. Когда готово — отметьте «✓ готово» в «Конвейере».'])});
+   c.ms.forEach(m=>{if(!m.done&&!m.skip&&m.g!='c'&&m.due>=t)ev.push([c.o.id+'-'+m.k,m.due,nm+': '+m.name,(m.plan?'Срок по вашему плану':'Срок по графику: '+cvD(m.e))+'. По графику этап '+(m.s==m.e?cvDM(m.gdue):'с '+cvDM(m.gs)+' по '+cvDM(m.gdue))+'. Когда готово — отметьте «✓ готово» в «Конвейере».'])});
    c.zs.forEach(z=>{if(!z.done&&z.left>0&&z.due>=t)ev.push([c.o.id+'-'+z.k,z.due,nm+': оплатить — '+z.sh+', '+F(z.left)+' ₸',z.name+'. Нужно к '+cvD(z.day)+'. Осталось оплатить '+F(z.left)+' ₸.'])})});
   if(!ev.length){toast(id?'У объекта нет предстоящих сроков':'Нет предстоящих сроков. Если у объекта «проверьте дату покупки» — сначала исправьте её');return}
   const es=x=>String(x).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'),
@@ -1178,14 +1178,15 @@ const CVT=30,CVG=[['p','Подготовка'],['r','Ремонт'],['f','Меб
   return `<details class=card style="border-left:6px solid ${col}" data-d="${k}" ontoggle="tgl(this)" ${op?'open data-l=1':''}><summary>${dot(o.id)}<b>${E(o.name)}</b> <span class=tag style="background:${col};color:#fff">${tag}</span>
   ${c.bdx||c.fin?'':cvBar(c)}${plan?`<small>${plan}</small>`:''}${stl?`<div style="font-size:14px;margin-top:4px">${stl}</div>`:''}${AL.slice(0,7).map(li).join('')}${AL.length>7?`<small class=m>и ещё ${AL.length-7} — в списке этапов</small>`:''}<small class=m style="display:block;margin-top:4px">${op?'▴ свернуть':'▾ все этапы и закупки'}</small></summary>${op?cvDet(c):''}</details>`}
  function cvRow(c,m){const id=c.o.id,ic=m.done?'<span class=ok>✓</span>':m.late?'<span class=bad>⚠</span>':m.skip?'<span class=m>–</span>':m.soon?'<span style="color:#e67700">⏰</span>':m.now?'<span style="color:#1971c2">●</span>':'<span class=m>○</span>',
-   when=m.done?'готово '+cvDM(m.done):m.plan?`ваш план ${cvDM(m.plan)}${m.plan!=m.gdue?` (по графику ${cvDM(m.gdue)})`:''}`:'до '+cvDM(m.gdue),
+   rg=m.s==m.e?cvDM(m.gdue):'с '+cvDM(m.gs)+' по '+cvDM(m.gdue),
+   when=m.done?`готово ${cvDM(m.done)} <span class=m>(по графику ${rg})</span>`:m.plan?`ваш план — до ${cvDM(m.plan)}${m.plan!=m.gdue?` <span class=m>(по графику ${rg})</span>`:''}`:rg,
    sub=(m.s==m.e?cvD(m.e):cvD(m.s)+'–'+m.e)+' · '+when+(m.late?` · <span class=bad>просрочено на ${cvDn(m.late)}</span>`:m.soon?` · <span style="color:#e67700">срок ${cvIn(m.in)}</span>`:m.now?' · <span style="color:#1971c2">идёт сейчас</span>':m.skip?' · пропущено':''),
    dk='cvd'+id+m.k,fld=m.done||B[dk],G='display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--l);padding:6px 0 2px';
   if(m.k=='a2'&&c.n>=2)return `<div style="${G}">${ic}<div>${E(m.name)}<br><small class=m>${cvD(2)} · ${rdt(c.bd)} — дата покупки из «Сделки»</small></div><div></div></div>`;
   return `<div style="${G}">${ic}<div>${E(m.name)}<br><small class=m>${sub}</small>${m.plan&&!m.done?` <a class=m style="font-size:12px" onclick="cvPlan('${id}','${m.k}','')">снять план</a>`:''}${B[dk]&&!m.done?`<br><small class=m>Прошедшая дата — этап готов, будущая — план.</small>`:''}</div><div style="${fld?'width:150px':'text-align:center'}">${fld?`<input type=date value="${E(m.done)}" onchange="cvSet('${id}','${m.k}',this.value)" title="Прошедшая дата — готово, будущая — план. Сотрите — снять отметку">`:`<button class=g style="width:auto;padding:6px 10px;margin:0;font-size:13px" onclick="cvSet('${id}','${m.k}',T())">✓ готово</button><br><a class=m style="font-size:12px" onclick="B['${dk}']=1;draw()">другая дата / план</a>`}</div></div>`}
- function cvDet(c){const id=c.o.id;let h=`<small class=m>Отмечайте этап, когда он готов: «✓ готово» (сегодня) или «другая дата / план». Будущая дата сохраняется как ваш план — срок этапа станет по плану, приложение предупредит за ${CVW} дня. Ошиблись — сотрите дату. Если весь период уже позади — «✓ весь период готов».</small>`;
+ function cvDet(c){const id=c.o.id;let h=`<small class=m>У каждого этапа — даты по графику: с какого дня начать и до какого закончить. Отмечайте этап, когда он готов: «✓ готово» (сегодня) или «другая дата / план». Будущая дата сохраняется как ваш план — срок этапа станет по плану, приложение предупредит за ${CVW} дня. Ошиблись — сотрите дату. Если весь период уже позади — «✓ весь период готов».</small>`;
   CVP.forEach(([nm,s,e,gs],pi)=>{const L=c.ms.filter(m=>gs.includes(m.g)),left=L.filter(m=>!m.done&&!m.skip).length,R=L.filter(m=>m.g!='f').sort((a,b)=>a.s-b.s),Fm=L.filter(m=>m.g=='f').sort((a,b)=>a.s-b.s);
-   h+=`<div class=row style="margin-top:14px;align-items:flex-start"><span><b>${pi+1} · ${nm}</b><br><small class=m>${cvD(s)}–${e} · ${cvDn(e-s+1)} · до ${cvDM(cvAdd(c.bd,e-2))}</small></span>${left?`<a class=tag onclick="cvPer('${id}',${pi})">✓ весь период готов</a>`:'<small class=ok>✓ готово</small>'}</div>`
+   h+=`<div class=row style="margin-top:14px;align-items:flex-start"><span><b>${pi+1} · ${nm}</b><br><small class=m>${cvD(s)}–${e} · ${cvDn(e-s+1)} · с ${cvDM(cvAdd(c.bd,s-2))} по ${cvDM(cvAdd(c.bd,e-2))}</small></span>${left?`<a class=tag onclick="cvPer('${id}',${pi})">✓ весь период готов</a>`:'<small class=ok>✓ готово</small>'}</div>`
     +R.map(m=>cvRow(c,m)).join('')+(Fm.length?`<div style="margin-top:6px"><small class=m><b>Мебель на заказ — параллельно ремонту</b></small></div>`+Fm.map(m=>cvRow(c,m)).join(''):'')});
   h+=`<div class=row style="margin-top:14px"><b>После договора</b></div>`+c.ms.filter(m=>m.g=='c').map(m=>cvRow(c,m)).join('');
   const zk='cvzz'+id,zo=!!B[zk],zl=sum$(c.zs.filter(z=>!z.done),z=>z.left);
@@ -1376,7 +1377,7 @@ const VW={home,cv,req,exp,obj,sup,ppl};
 function draw(){if(!db)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#app').contains(a)){dirty=1;return}dirty=0;
 const t=own?[['home','Сводка'],['cv','Конвейер'],['req','Заявки'],['exp','Расходы'],['obj','Объекты'],['sup','Поставщики'],['ppl','Ещё']]:FB&&window.FBROLE=='s'?[['sp','Заявки']]:[['req','Заявки']];
 $('#app').innerHTML=(FB?syncChip():'')+VW[tab]()+(FB&&!own?fbFoot():'')+`<nav>${t.map(x=>`<a class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';draw();try{scrollTo(0,0)}catch(e){}"><span class=ni>${NI[x[0]]||''}${x[0]=='cv'?cvBdg():''}</span>${x[1]}</a>`).join('')}</nav>`}
-const VER='версия 05.12-72';
+const VER='версия 05.12-73';
 const dn=(s,a)=>a.some(x=>x.name==s.name&&x.phone!=s.phone)?s.name+' · '+String(s.cat||s.phone).split(',')[0]:s.name,supsave=L=>{S.sup=L;Promise.resolve(db.doc('meta/sup').set({list:L})).then(()=>{},e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))},dg=p=>String(p||'').replace(/\D/g,'');
 function supDL(){return `<datalist id=sups>${S.sup.map(s=>`<option value="${E(dn(s,S.sup))}" label="${E((s.cat||'')+' · '+(s.phone||''))}"></option>`).join('')}</datalist>`}
 function supSel(u,i,v){const r=R(u,i),e=S.sup.find(s=>dn(s,S.sup)==v)||S.sup.find(s=>s.name==v);if(e){r.sup=e.name;r.ph=e.phone;toast('Подставлен телефон: '+e.phone)}else r.sup=v;save(u,r)}
