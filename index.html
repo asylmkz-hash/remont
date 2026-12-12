@@ -1383,9 +1383,10 @@ function bxParse(sheets,names){const res=[];
    if(/^(в том числе|ндс)/i.test(txt))continue;
    let n=String(r[C.n]??'').trim();if(!n||!/[a-zа-яё]/i.test(n))n=txt;if(!n||META.test(n)&&isNaN(v(r,C.q)))continue;
    const num=(String(r[0]??'').trim().match(/^\d+(\.\d+)*\.?$/)||[''])[0];it.push({k:'row',num,n,st:C.s>=0&&typeof r[C.s]=='string'&&!isNaN(cnum(r[C.s]))&&cnum(r[C.s])!==0,q:v(r,C.q),p:v(r,C.p),s:v(r,C.s),p2:v(r,C.p2),s2:v(r,C.s2),u:C.u>=0?String(r[C.u]??'').trim():'',g:C.g>=0?cells[C.g]:'',c:C.c>=0?cells[C.c]:'',ob:C.o>=0?cells[C.o]:''})}
-  const ok=x=>x>0,L=[],dot=it.some(y=>/^\d+\.\d/.test(y.num||''));let sec=sheets.length>1&&names?String(names[si]||''):'';
+  const ok=x=>x>0,L=[],dot=it.some(y=>/^\d+\.\d/.test(y.num||''));let sec=sheets.length>1&&names&&C.g<0&&C.c<0?String(names[si]||''):'';
   for(let j=0;j<it.length;j++){const x=it[j];if(x.k!='row')continue;const hq=ok(x.q)||ok(x.p)||ok(x.p2),hs=ok(x.s)||ok(x.s2);
-   if(!hq){let sub=0,any=0;for(let t=j+1;t<it.length;t++){const y=it[t];if(y.k!='row'||!(ok(y.q)||ok(y.p)||ok(y.p2)))break;any=1;sub+=(ok(y.s)?y.s:(ok(y.q)?y.q:1)*(ok(y.p)?y.p:0))+(ok(y.s2)?y.s2:(ok(y.q)?y.q:1)*(ok(y.p2)?y.p2:0))}
+   if(!hq&&(C.g>=0||C.c>=0)){if(!hs)continue}
+   else if(!hq){let sub=0,any=0;for(let t=j+1;t<it.length;t++){const y=it[t];if(y.k!='row'||!(ok(y.q)||ok(y.p)||ok(y.p2)))break;any=1;sub+=(ok(y.s)?y.s:(ok(y.q)?y.q:1)*(ok(y.p)?y.p:0))+(ok(y.s2)?y.s2:(ok(y.q)?y.q:1)*(ok(y.p2)?y.p2:0))}
     const xs=(ok(x.s)?x.s:0)+(ok(x.s2)?x.s2:0);if(!hs||any&&Math.abs(sub-xs)<=Math.max(1,xs*0.01)){sec=bxClean(x.n)||sec;continue}
     if(dot&&/^\d+\.?$/.test(x.num||''))sec=bxClean(x.n)||sec}
    const q0=ok(x.q)?x.q:(C.q>=0&&!isNaN(x.q)?0:1),mk=(pp,ss,nm,lab,sc)=>{let q=q0,pr;if(sc>=0&&!isNaN(ss)){if(!ss)return;if(!q)q=1;pr=ss/q}else{if(!q)return;pr=ok(pp)?pp:0}if(pr)L.push({n:nm,q:r6(q),u:x.u&&isNaN(cnum(x.u))?x.u:'',p:r6(pr),sec,g:x.g,c:x.c,ob:x.ob,lab,st:sc==C.s&&x.st})};
@@ -1402,7 +1403,7 @@ async function bxFile(i,inp){const f=inp.files&&inp.files[0];if(!f)return;B.bx={
   if(!window.XLSX)await ld('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const w=XLSX.read(new Uint8Array(await rdF(f)),{type:'array'});bxRows(i,wbRows(w),w.SheetNames,f.name)}
  catch(e){B.bx={o:i,err:'Не удалось прочитать файл: '+((e&&e.message)||'ошибка')};draw()}}
 function bxLines(){const X=B.bx;if(!X||!X.sh)return[];const H=bxHist(),out=[];let k=0;
- X.sh.forEach((sh,si)=>sh.lines.forEach(l0=>{const key=k++;if(!X.on[si]||X.obs.length>1&&l0.ob&&l0.ob!=X.ob)return;const l=l0.pv?{...l0,p:X.pv=='p'?l0.pl:l0.fa}:l0;if(l0.pv&&!l.p)return;const sk=l.sec||sh.name,ov=X.ov[sk]||{},hn=H.N[bxNorm(l.n)],fg=bxG(l.g),fc=bxCn(l.c);
+ X.sh.forEach((sh,si)=>sh.lines.forEach(l0=>{const key=k++;if(!X.on[si]||X.obs.length>1&&l0.ob&&l0.ob!=X.ob)return;const l=l0.pv?{...l0,p:X.pv=='p'?l0.pl:l0.fa}:l0;if(l0.pv&&!l.p)return;const fg=bxG(l.g),fc=bxCn(l.c),sk=l.sec||fg||sh.name,ov=X.ov[sk]||{},hn=H.N[bxNorm(l.n)];
   let C=ov.c||fc||(hn&&hn.c)||(/бригад|услуги строит/i.test(l.n)?'Бригада':'')||bxCat(l.sec)||kc(l.n)||bxCat(l.n)||bxClean(l.sec)||'Прочее';
   let G=ov.g||fg||(l.lab=='работа'?'Услуги строителей':'')||(hn&&hn.c==C?hn.g:'')||bxStage(H,C,l.n);
   const nm=l.n+(l.lab?' — '+l.lab:'')+(l.u&&!/\(.*\)\s*$/.test(l.n)?' ('+l.u+')':'');out.push({...l,k:key,sk,G,C,nm,on:!X.off[key]})}));return out}
@@ -1600,7 +1601,7 @@ const VW={home,cv,req,exp,obj,sup,ppl};
 function draw(){if(!db)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#app').contains(a)){dirty=1;return}dirty=0;
 const t=own?[['home','Сводка'],['cv','Конвейер'],['req','Заявки'],['exp','Расходы'],['obj','Объекты'],['sup','Поставщики'],['ppl','Ещё']]:FB&&window.FBROLE=='s'?[['sp','Заявки']]:[['req','Заявки']];
 $('#app').innerHTML=(FB?syncChip():'')+VW[tab]()+(FB&&!own?fbFoot():'')+`<nav>${t.map(x=>`<a class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';draw();try{scrollTo(0,0)}catch(e){}"><span class=ni>${NI[x[0]]||''}${x[0]=='cv'?cvBdg():''}</span>${x[1]}</a>`).join('')}</nav>`}
-const VER='версия 13.12-86';
+const VER='версия 13.12-87';
 const dn=(s,a)=>a.some(x=>x.name==s.name&&x.phone!=s.phone)?s.name+' · '+String(s.cat||s.phone).split(',')[0]:s.name,supsave=L=>{S.sup=L;Promise.resolve(db.doc('meta/sup').set({list:L})).then(()=>{},e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))},dg=p=>String(p||'').replace(/\D/g,'');
 function supDL(){return `<datalist id=sups>${S.sup.map(s=>`<option value="${E(dn(s,S.sup))}" label="${E((s.cat||'')+' · '+(s.phone||''))}"></option>`).join('')}</datalist>`}
 function supSel(u,i,v){const r=R(u,i),e=S.sup.find(s=>dn(s,S.sup)==v)||S.sup.find(s=>s.name==v);if(e){r.sup=e.name;r.ph=e.phone;toast('Подставлен телефон: '+e.phone)}else r.sup=v;save(u,r)}
