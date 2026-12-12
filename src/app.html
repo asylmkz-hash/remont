@@ -1173,17 +1173,26 @@ function bcScale(L,k,src){if(!k||k==1)return L;return L.map(l=>{const x={...l};i
 function bcK(){const C=B.bc,o=S.obj.find(x=>x.id==C.o),s=S.obj.concat(S.trash||[]).find(x=>x.id==C.s);return C.sc&&o&&s&&o.sqm&&s.sqm&&o.sqm!=s.sqm?o.sqm/s.sqm:1}
 function bcLines(){const C=B.bc;return bcScale(bcSrc(C.s,C.src),bcK(),C.src)}
 /* ===== загрузка бюджета из Excel (смета, расчёт, выгрузка бюджета из приложения) ===== */
-const HG=/^этап|раздел|вид работ/i,HCt=/^категор|^группа/i,HO=/^объект$/i,
+const HG=/^этап|раздел|вид работ/i,HCt=/^категор|^группа/i,HO=/^(объект|проект)$/i,
  BXC=[['Демонтаж и монтаж',/демонтаж/i],['Электричество',/электр|розетк|кабел|освещен|проводк/i],['Сантехника',/сантех|водопров|канализ|водоснаб|отоплен/i],['Укладка плитки',/плит|кафел|керамогранит/i],['Наливной пол',/наливн|стяжк/i],['Теплый пол',/т[её]пл\S* пол/i],['Укладка полы',/^пол[ыа]?$|пол[ыа]?\b|ламинат|паркет|линолеум|напольн/i],['Обои',/обо[ийя]/i],['Водоэмульсия, краска',/покраск|окраск|краск|малярн/i],['Выравнивание стен',/штукатур|шпакл|шпатл|выравн|гипсокартон|перегород|стен/i],['Потолок',/потол/i],['Установка двери',/двер/i],['Подоконники и откосы',/откос|подоконн|окн/i],['Установка кондиционера',/кондиц/i],['Мебель',/мебел/i],['Техника',/техник/i],['Мусор',/мусор|вывоз/i],['Доставка',/доставк|подъ[её]м|разгруз/i],['Клининг',/клининг|уборк/i],['Бригада',/^работ[аы]?$|бригад|услуги строит/i]],
  bxCat=t=>{t=String(t||'');const m=BXC.find(k=>k[1].test(t));return m?m[0]:''},
  bxNorm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim(),
  bxClean=t=>String(t||'').replace(/^\s*(раздел|глава|этап)?\s*№?\s*[\dIVXivx]+([.)]\d*)*[.):]?\s*/,'').replace(/[:.\s]+$/,'').trim();
+function bxG(g){const t=bxClean(g);if(!t)return '';const m=STG.find(x=>x.toLowerCase()==t.toLowerCase());if(m)return m;return /бти|документ|госпошлин|нотари|оформлен|перепланир/i.test(t)?'Прочее':/строител|бригад/i.test(t)?'Услуги строителей':/мебел/i.test(t)?'Мебель на заказ':/чернов/i.test(t)?'Черновая отделка':/предчист/i.test(t)?'Предчистовая отделка':/чистов/i.test(t)?'Чистовая отделка':''}
+function bxCn(c){c=String(c||'').trim().replace(/\s+/g,' ');if(!c)return '';const k=bxNorm(c),all=[...new Set(CATS.concat(Object.values(S.bud).flatMap(b=>(b.lines||[]).map(l=>l.c))))].filter(Boolean),m=all.find(x=>bxNorm(x)==k);return m||c[0].toUpperCase()+c.slice(1)}
+function bxPivot(rows,name){let h=-1,pc=-1,fc=-1;for(let i=0;i<Math.min(rows.length,15)&&h<0;i++){const r=rows[i].map(x=>String(x??'').trim());const a=r.findIndex(x=>/^план$/i.test(x)),b=r.findIndex(x=>/^факт$/i.test(x));if((a>0||b>0)&&!r.some(x=>HN.test(x)&&!/строк/i.test(x))){h=i;pc=a;fc=b}}
+ if(h<0)return null;const L=[];let st='',tot=null;
+ for(let i=h+1;i<rows.length;i++){const r=rows[i],lab=String(r[0]??'').trim();if(!lab)continue;const P=pc>0?cnum(r[pc]):NaN,Fv=fc>0?cnum(r[fc]):NaN;
+  if(/^(общий итог|итого|всего)/i.test(lab)){tot={p:P,f:Fv};continue}
+  if(/^\d+[.)]\s*\S/.test(lab)){st=bxClean(lab);continue}
+  if(!st)continue;L.push({n:lab,q:1,u:'',p:0,pl:isNaN(P)?0:P,fa:isNaN(Fv)?0:Fv,sec:st,g:st,c:lab,ob:'',lab:'',pv:1})}
+ return L.length?{name,lines:L,tot,pivot:1,hasP:pc>0,hasF:fc>0}:null}
 function bxHist(){const N={},Cg={};Object.values(S.bud).forEach(b=>(b.lines||[]).forEach(l=>{const k=bxNorm(l.n);if(k&&l.g&&l.c&&!N[k])N[k]={g:l.g,c:l.c};if(l.c&&l.g){const m=Cg[l.c]=Cg[l.c]||{};m[l.g]=(m[l.g]||0)+1}}));return{N,Cg}}
 function bxStage(H,c,n){const m=H.Cg[c];if(m){const b=Object.entries(m).filter(([g])=>STG.includes(g)).sort((a,b)=>b[1]-a[1])[0];if(b)return b[0]}const t=c+' '+n;
  return /корпусн|мебел\S* на заказ|кухн\S* гарнитур/i.test(t)?'Мебель на заказ':/бригад|услуги строит/i.test(t)?'Услуги строителей':/обо[ийя]|покраск|краск|техник|мебел|штор|клининг|люстр|светильн|ковер|ковёр|интерьер/i.test(t)?'Чистовая отделка':/двер|ламинат|паркет|напольн/i.test(t)?'Предчистовая отделка':'Черновая отделка'}
 function bxParse(sheets,names){const res=[];
- sheets.forEach((rows,si)=>{let h=-1,C=null;
-  for(let i=0;i<Math.min(rows.length,80)&&h<0;i++){const r=rows[i].map(x=>String(x??'').trim()),n=r.findIndex(x=>HN.test(x)&&x.length<120&&!/итого|всего/i.test(x));if(n<0)continue;
+ sheets.forEach((rows,si)=>{let h=-1,C=null;const nm=String((names||[])[si]||'Лист '+(si+1));if(/инвестор/i.test(nm))return;const pv=bxPivot(rows,nm);if(pv){res.push(pv);return}
+  for(let i=0;i<Math.min(rows.length,80)&&h<0;i++){const r=rows[i].map(x=>String(x??'').trim()),n=r.findIndex(x=>HN.test(x)&&x.length<120&&!/итого|всего/i.test(x));if(n<0)continue;if(/инвестпроект|распределен|чистая прибыль/i.test(r.join(' ')))break;
    const fi=(re,ex)=>r.map((x,k)=>k!=n&&re.test(x)&&(!ex||!ex.test(x))?k:-1).filter(k=>k>=0),Q=fi(HQ),P=fi(HP),Sm=fi(HS,/ндс|без/i);if(!Q.length&&!P.length&&!Sm.length)continue;
    const pick=(A,re)=>A.find(k=>re.test(r[k])),sp=P.length>1&&pick(P,/раб/i)!=null&&pick(P,/мат/i)!=null||Sm.length>1&&pick(Sm,/раб/i)!=null&&pick(Sm,/мат/i)!=null;
    h=i;C={n,q:Q.length?Q[0]:-1,p:sp?(pick(P,/раб/i)??-1):(P.length?P[0]:-1),s:sp?(pick(Sm,/раб/i)??-1):(Sm.length?Sm[0]:-1),p2:sp?(pick(P,/мат/i)??-1):-1,s2:sp?(pick(Sm,/мат/i)??-1):-1,sp,
@@ -1195,29 +1204,29 @@ function bxParse(sheets,names){const res=[];
    if(/^(итого|всего|итог)/i.test(first)||/^(итого|всего|итог)/i.test(txt)){const nums=r.map(cnum).filter(x=>!isNaN(x)&&x>0),s0=v(r,C.s),s1=v(r,C.s2),tv=!isNaN(s0)||!isNaN(s1)?(isNaN(s0)?0:s0)+(isNaN(s1)?0:s1):nums.length?nums[nums.length-1]:NaN;if(!isNaN(tv)&&!/раздел|по работ|по матер|в том числе/i.test(txt))tot=tv;it.push({k:'sub'});continue}
    if(/^(в том числе|ндс)/i.test(txt))continue;
    let n=String(r[C.n]??'').trim();if(!n||!/[a-zа-яё]/i.test(n))n=txt;if(!n||META.test(n)&&isNaN(v(r,C.q)))continue;
-   const num=(String(r[0]??'').trim().match(/^\d+(\.\d+)*\.?$/)||[''])[0];it.push({k:'row',num,n,q:v(r,C.q),p:v(r,C.p),s:v(r,C.s),p2:v(r,C.p2),s2:v(r,C.s2),u:C.u>=0?String(r[C.u]??'').trim():'',g:C.g>=0?cells[C.g]:'',c:C.c>=0?cells[C.c]:'',ob:C.o>=0?cells[C.o]:''})}
+   const num=(String(r[0]??'').trim().match(/^\d+(\.\d+)*\.?$/)||[''])[0];it.push({k:'row',num,n,st:C.s>=0&&typeof r[C.s]=='string'&&!isNaN(cnum(r[C.s]))&&cnum(r[C.s])!==0,q:v(r,C.q),p:v(r,C.p),s:v(r,C.s),p2:v(r,C.p2),s2:v(r,C.s2),u:C.u>=0?String(r[C.u]??'').trim():'',g:C.g>=0?cells[C.g]:'',c:C.c>=0?cells[C.c]:'',ob:C.o>=0?cells[C.o]:''})}
   const ok=x=>x>0,L=[],dot=it.some(y=>/^\d+\.\d/.test(y.num||''));let sec=sheets.length>1&&names?String(names[si]||''):'';
   for(let j=0;j<it.length;j++){const x=it[j];if(x.k!='row')continue;const hq=ok(x.q)||ok(x.p)||ok(x.p2),hs=ok(x.s)||ok(x.s2);
    if(!hq){let sub=0,any=0;for(let t=j+1;t<it.length;t++){const y=it[t];if(y.k!='row'||!(ok(y.q)||ok(y.p)||ok(y.p2)))break;any=1;sub+=(ok(y.s)?y.s:(ok(y.q)?y.q:1)*(ok(y.p)?y.p:0))+(ok(y.s2)?y.s2:(ok(y.q)?y.q:1)*(ok(y.p2)?y.p2:0))}
     const xs=(ok(x.s)?x.s:0)+(ok(x.s2)?x.s2:0);if(!hs||any&&Math.abs(sub-xs)<=Math.max(1,xs*0.01)){sec=bxClean(x.n)||sec;continue}
     if(dot&&/^\d+\.?$/.test(x.num||''))sec=bxClean(x.n)||sec}
-   const q=ok(x.q)?x.q:1,mk=(pp,ss,nm,lab)=>{const pr=ok(pp)?pp:ok(ss)?ss/q:0;if(pr>0)L.push({n:nm,q:r6(q),u:x.u&&isNaN(cnum(x.u))?x.u:'',p:r2(pr),sec,g:x.g,c:x.c,ob:x.ob,lab})};
-   if(C.sp){mk(x.p,x.s,x.n,'работа');mk(x.p2,x.s2,x.n,'материал')}else mk(x.p,x.s,x.n,'')}
-  if(L.length)res.push({name:String((names||[])[si]||'Лист '+(si+1)),lines:L,tot})});
+   const q0=ok(x.q)?x.q:(C.q>=0&&!isNaN(x.q)?0:1),mk=(pp,ss,nm,lab,sc)=>{let q=q0,pr;if(sc>=0&&!isNaN(ss)){if(!ss)return;if(!q)q=1;pr=ss/q}else{if(!q)return;pr=ok(pp)?pp:0}if(pr)L.push({n:nm,q:r6(q),u:x.u&&isNaN(cnum(x.u))?x.u:'',p:r6(pr),sec,g:x.g,c:x.c,ob:x.ob,lab,st:sc==C.s&&x.st})};
+   if(C.sp){mk(x.p,x.s,x.n,'работа',C.s);mk(x.p2,x.s2,x.n,'материал',C.s2)}else mk(x.p,x.s,x.n,'',C.s)}
+  if(L.length)res.push({name:nm,lines:L,tot})});
  return res}
 function bxRows(i,sheets,names,file){const P=bxParse(sheets,names);if(!P.length){B.bx={o:i,err:'В файле не нашлось таблицы: нужны столбцы «Наименование» и «Кол-во» / «Цена» / «Сумма».'};draw();return}
- const bud=P.findIndex(x=>/^бюджет/i.test(x.name)),on={};P.forEach((x,k)=>on[k]=bud>=0?k==bud:!/^(расходы|заявки|цены|деньги|переводы|поставщики|участники)$/i.test(x.name));
+ const bud=P.findIndex(x=>/^бюджет/i.test(x.name)),det=P.some(x=>!x.pivot),on={};P.forEach((x,k)=>on[k]=bud>=0?k==bud:!(det&&x.pivot)&&!/^(расходы|заявки|цены|деньги|переводы|поставщики|участники)$/i.test(x.name));
  const obs=bxObs(P,on),me_=(S.obj.find(o=>o.id==i)||{}).name;
- B.bx={o:i,file,sh:P,on,obs,ob:obs.includes(me_)?me_:obs[0]||'',ov:{},off:{},mode:((gb(i).lines)||[]).length?'add':'rep'};B['ob'+i]=1;draw()}
+ B.bx={o:i,file,sh:P,on,obs,ob:obs.includes(me_)?me_:obs[0]||'',pv:P.some(x=>x.pivot&&x.hasF)?'f':'p',ov:{},off:{},mode:((gb(i).lines)||[]).length?'add':'rep'};B['ob'+i]=1;draw()}
 const rdF=(f,tx)=>tx?(f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsText(f)})):(f.arrayBuffer?f.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsArrayBuffer(f)}));
 async function bxFile(i,inp){const f=inp.files&&inp.files[0];if(!f)return;B.bx={o:i,busy:1};draw();
  try{const n=f.name.toLowerCase();if(/\.csv$/.test(n)){bxRows(i,csvRows(await rdF(f,1)),[f.name],f.name);return}
   if(!window.XLSX)await ld('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const w=XLSX.read(new Uint8Array(await rdF(f)),{type:'array'});bxRows(i,wbRows(w),w.SheetNames,f.name)}
  catch(e){B.bx={o:i,err:'Не удалось прочитать файл: '+((e&&e.message)||'ошибка')};draw()}}
 function bxLines(){const X=B.bx;if(!X||!X.sh)return[];const H=bxHist(),out=[];let k=0;
- X.sh.forEach((sh,si)=>sh.lines.forEach(l=>{const key=k++;if(!X.on[si]||X.obs.length>1&&l.ob&&l.ob!=X.ob)return;const sk=l.sec||sh.name,ov=X.ov[sk]||{},hn=H.N[bxNorm(l.n)];
-  let C=ov.c||(STG.includes(l.g)&&l.c?l.c:'')||l.c||(hn&&hn.c)||(/бригад|услуги строит/i.test(l.n)?'Бригада':'')||bxCat(l.sec)||kc(l.n)||bxCat(l.n)||bxClean(l.sec)||'Прочее';
-  let G=ov.g||(STG.includes(l.g)?l.g:'')||(l.lab=='работа'?'Услуги строителей':'')||(hn&&hn.c==C?hn.g:'')||bxStage(H,C,l.n);
+ X.sh.forEach((sh,si)=>sh.lines.forEach(l0=>{const key=k++;if(!X.on[si]||X.obs.length>1&&l0.ob&&l0.ob!=X.ob)return;const l=l0.pv?{...l0,p:X.pv=='p'?l0.pl:l0.fa}:l0;if(l0.pv&&!l.p)return;const sk=l.sec||sh.name,ov=X.ov[sk]||{},hn=H.N[bxNorm(l.n)],fg=bxG(l.g),fc=bxCn(l.c);
+  let C=ov.c||fc||(hn&&hn.c)||(/бригад|услуги строит/i.test(l.n)?'Бригада':'')||bxCat(l.sec)||kc(l.n)||bxCat(l.n)||bxClean(l.sec)||'Прочее';
+  let G=ov.g||fg||(l.lab=='работа'?'Услуги строителей':'')||(hn&&hn.c==C?hn.g:'')||bxStage(H,C,l.n);
   const nm=l.n+(l.lab?' — '+l.lab:'')+(l.u&&!/\(.*\)\s*$/.test(l.n)?' ('+l.u+')':'');out.push({...l,k:key,sk,G,C,nm,on:!X.off[key]})}));return out}
 function bxObs(P,on){return[...new Set(P.filter((x,k)=>on[k]).flatMap(x=>x.lines.map(l=>l.ob)).filter(Boolean))]}
 function bxSh(k,v){const X=B.bx;X.on[k]=v;X.obs=bxObs(X.sh,X.on);if(!X.obs.includes(X.ob))X.ob=X.obs[0]||'';draw()}
@@ -1232,11 +1241,13 @@ function bxUI(o){if(!own)return '';const X=B.bx,i=o.id;
  if(!X||X.o!=i)return `<button class=g onclick="B.bx={o:'${i}'};draw()">📥 Загрузить бюджет из Excel (смета, расчёт)</button>`;
  let h=`<div class=card style="border-color:var(--a)"><div class=row><b>📥 Бюджет из Excel</b><a onclick="B.bx=null;draw()">✕ закрыть</a></div>`;
  if(!X.sh)return h+`<small class=m style="display:block;margin-bottom:6px">Выберите файл сметы или расчёта (.xlsx, .xls, .csv). Нужны столбцы «Наименование» и «Кол-во» / «Цена» / «Сумма». Разделы сметы (Демонтаж, Электрика, Сантехника…) станут категориями, этап подберётся по вашим прежним бюджетам. Перед загрузкой всё можно проверить и поправить. Подходит и выгрузка бюджета из этого приложения.</small><input type=file accept=".xlsx,.xls,.csv" onchange="bxFile('${i}',this)">${X.busy?'<small class=m>Читаю файл…</small>':''}${X.err?`<small class=bad style="display:block">${E(X.err)}</small>`:''}</div>`;
- const A=bxLines(),L=A.filter(l=>l.on),sm=a=>a.reduce((s,l)=>s+l.q*l.p,0),all=sm(A),cur=(gb(i).lines||[]).length,tot=X.sh.filter((x,k)=>X.on[k]&&x.tot).reduce((a,x)=>a+x.tot,0),secs=[...new Set(A.map(l=>l.sk))];
- h+=`<small class=m>Файл: ${E(X.file||'')}</small>`;
+ const A=bxLines(),L=A.filter(l=>l.on),sm=a=>a.reduce((s,l)=>s+l.q*l.p,0),all=sm(A),cur=(gb(i).lines||[]).length,tot=X.sh.filter((x,k)=>X.on[k]&&x.tot).reduce((a,x)=>a+(x.pivot?((X.pv=='p'?x.tot.p:x.tot.f)||0):x.tot),0),secs=[...new Set(A.map(l=>l.sk))];
+ h+=`<small class=m>Файл: ${E(X.file||'')}</small>`;const pvs=X.sh.filter((x,k)=>X.on[k]&&x.pivot);
+ if(pvs.length){const hp=pvs.some(x=>x.hasP),hf=pvs.some(x=>x.hasF);h+=`<small class=m style="display:block;margin:4px 0">Сводная таблица: в бюджет попадёт одна строка на категорию.</small>${hp&&hf?`<div class=two style="grid-template-columns:1fr 1fr"><button class=${X.pv=='p'?'':'g'} onclick="B.bx.pv='p';B.bx.off={};draw()">Брать План</button><button class=${X.pv=='f'?'':'g'} onclick="B.bx.pv='f';B.bx.off={};draw()">Брать Факт</button></div><small class=m>Для законченного объекта — «Факт», и отметьте «Завершённый объект / образец».</small>`:''}`}
  if(X.sh.length>1)h+=`<div style="margin:6px 0"><small class=m>Листы файла:</small>${X.sh.map((x,k)=>`<label style="display:flex;gap:8px;align-items:center"><input type=checkbox style="width:auto" ${X.on[k]?'checked':''} onchange="bxSh(${k},this.checked)"><small>${E(x.name)} — ${x.lines.length} строк</small></label>`).join('')}</div>`;
  if(X.obs.length>1)h+=`<small class=m>В файле бюджеты нескольких объектов — взять:</small><select onchange="B.bx.ob=this.value;B.bx.off={};draw()">${X.obs.map(x=>`<option ${x==X.ob?'selected':''}>${E(x)}</option>`).join('')}</select>`;
- h+=`<div class=row style="margin-top:6px"><span>Найдено: <b>${A.length}</b> строк</span><b>${F(Math.round(all))} ₸</b></div>${tot?(Math.abs(tot-all)<=Math.max(2,tot*0.005)?`<small class=m>✓ Совпадает с итогом в файле: ${F(Math.round(tot))} ₸</small>`:`<small class=bad>⚠ В файле итого ${F(Math.round(tot))} ₸, найдено ${F(Math.round(all))} ₸ — проверьте строки ниже.</small>`):''}`;
+ const pvt=!tot&&X.sh.find((x,k)=>!X.on[k]&&x.pivot&&x.tot),T2=tot||(pvt?((X.pv=='p'?pvt.tot.p:pvt.tot.f)||pvt.tot.f||pvt.tot.p||0):0),lb=tot?'с итогом в файле':pvt?'с листом «'+pvt.name+'»':'',sl=A.filter(l=>l.on&&l.st),ss=sm(sl);
+ h+=`<div class=row style="margin-top:6px"><span>Найдено: <b>${A.length}</b> строк</span><b>${F(Math.round(all))} ₸</b></div>${T2?(Math.abs(T2-all)<=Math.max(2,T2*0.0005)?`<small class=m>✓ Совпадает ${lb}: ${F(Math.round(T2))} ₸</small>`:sl.length&&Math.abs(T2+ss-all)<=Math.max(2,T2*0.0005)?`<small class=m>✓ Совпадает ${lb} (${F(Math.round(T2))} ₸), кроме ${sl.length==1?'строки':'строк'} ${sl.map(l=>'«'+E(l.n)+'» ('+F(Math.round(l.q*l.p))+' ₸)').join(', ')}: в файле сумма записана текстом, и Excel её не складывает. Здесь она учтена.</small>`:`<small class=bad>⚠ ${lb[0].toUpperCase()+lb.slice(1)}: ${F(Math.round(T2))} ₸, найдено ${F(Math.round(all))} ₸ — проверьте строки ниже.</small>`):''}`;
  h+=secs.map((sk,si)=>{const ls=A.filter(l=>l.sk==sk),on=ls.filter(l=>l.on),ov=X.ov[sk]||{},gs=[...new Set(on.map(l=>l.G))],cs=[...new Set(on.map(l=>l.C))];
   return `<div style="border-top:1px solid var(--l);margin-top:8px;padding-top:6px"><label style="display:flex;gap:8px;align-items:flex-start"><input type=checkbox style="width:auto;margin-top:3px" ${on.length?'checked':''} onchange="bxSec(B.bxs[${si}],this.checked)"><span><b>${E(sk)}</b> <small class=m>${on.length} из ${ls.length} строк · ${F(Math.round(sm(on)))} ₸</small><br><small class=m>→ ${E(gs.join(', ')||'—')} → ${E(cs.join(', ')||'—')}</small></span></label>
    <div class=two style="grid-template-columns:1fr 1fr"><select onchange="bxOv(B.bxs[${si}],'g',this.value)"><option value="">Этап: авто</option>${STG.map(g=>`<option ${ov.g==g?'selected':''}>${g}</option>`).join('')}</select><input list=cats value="${E(ov.c||'')}" placeholder="Категория: авто" onchange="bxOv(B.bxs[${si}],'c',this.value)"></div>
@@ -1411,7 +1422,7 @@ const VW={home,cv,req,exp,obj,sup,ppl};
 function draw(){if(!db)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#app').contains(a)){dirty=1;return}dirty=0;
 const t=own?[['home','Сводка'],['cv','Конвейер'],['req','Заявки'],['exp','Расходы'],['obj','Объекты'],['sup','Поставщики'],['ppl','Ещё']]:FB&&window.FBROLE=='s'?[['sp','Заявки']]:[['req','Заявки']];
 $('#app').innerHTML=(FB?syncChip():'')+VW[tab]()+(FB&&!own?fbFoot():'')+`<nav>${t.map(x=>`<a class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';draw();try{scrollTo(0,0)}catch(e){}"><span class=ni>${NI[x[0]]||''}${x[0]=='cv'?cvBdg():''}</span>${x[1]}</a>`).join('')}</nav>`}
-const VER='версия 13.12-85';
+const VER='версия 13.12-86';
 const dn=(s,a)=>a.some(x=>x.name==s.name&&x.phone!=s.phone)?s.name+' · '+String(s.cat||s.phone).split(',')[0]:s.name,supsave=L=>{S.sup=L;Promise.resolve(db.doc('meta/sup').set({list:L})).then(()=>{},e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))},dg=p=>String(p||'').replace(/\D/g,'');
 function supDL(){return `<datalist id=sups>${S.sup.map(s=>`<option value="${E(dn(s,S.sup))}" label="${E((s.cat||'')+' · '+(s.phone||''))}"></option>`).join('')}</datalist>`}
 function supSel(u,i,v){const r=R(u,i),e=S.sup.find(s=>dn(s,S.sup)==v)||S.sup.find(s=>s.name==v);if(e){r.sup=e.name;r.ph=e.phone;toast('Подставлен телефон: '+e.phone)}else r.sup=v;save(u,r)}
