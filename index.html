@@ -201,7 +201,7 @@ if('serviceWorker' in navigator&&location.protocol=='https:')window.addEventList
 const OFF=!!window.OFFLINE,lib=u=>(window.LIBMAP||{})[u]||u,offKey=()=>!!(window.OFFAPI&&OFFAPI.key()),FB=!!window.FBMODE,FBX=()=>window.FBX||{},W8=OFF||window.FBMODE?0:30;
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),NFR=(()=>{try{return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})}catch(e){return null}})(),F=n=>{n=+n||0;n=Math.round(n*100)/100;return NFR?NFR.format(n):n.toLocaleString('ru-RU',{maximumFractionDigits:2})},ID=()=>Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,7),TD=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},T=()=>TD(Date.now());
 const ST={rev:'На проверке у строителя',ok:'Проверена строителем',new:'Новая',sent:'У поставщика',inv:'К оплате',paid:'Оплачена'},SO=['rev','ok','new','sent','inv','paid'],STG=['Черновая отделка','Предчистовая отделка','Чистовая отделка','Услуги строителей','Мебель на заказ','Прочее'],PAL=['#d9480f','#1c7ed6','#2b8a3e','#9c36b5','#e67700','#0b7285'];
-let db,U,me,own=false,tab='req',S={obj:[],exp:[],staff:[],req:{},meta:{},bud:{},mb:{},trash:[],sup:[],mv:[],cvm:{}},subs={},D={u:null,s:'',g:'',l:[],o:0},B={},H=[],dirty=0;
+let db,U,me,own=false,tab='req',S={obj:[],exp:[],staff:[],req:{},meta:{},bud:{},mb:{},trash:[],sup:[],mv:[],cvm:{},ctov:{}},subs={},D={u:null,s:'',g:'',l:[],o:0},B={},H=[],dirty=0;
 const col=(...p)=>db.collection(p.join('/')),snap=(c,f)=>c.onSnapshot(s=>{f(s.docs.map(d=>({id:d.id,...d.data()})));draw()},()=>{});
 const nm=u=>u==me?'Вы':(S.staff.find(p=>p.id==u)||{}).label||'Участник',on=i=>(S.obj.find(o=>o.id==i)||{}).name||'',dot=i=>`<span class=dot style="background:${(S.obj.find(o=>o.id==i)||{}).color||'#999'}"></span>`;
 const fact=o=>isBF(o)?r2(bt(o)):r2(S.exp.filter(x=>x.obj==o).reduce((a,x)=>a+x.sum,0)),tot=r=>r2(r.lines.reduce((a,l)=>a+(qn(l.q))*(+l.p||0),0));
@@ -210,7 +210,7 @@ function watch(u){if(subs[u])return;subs[u]=1;snap(col('zayavki',u,'items'),r=>S
 if(!db||!U){$('#app').textContent='Откройте ссылку, войдя в Claude.';return}
 me=await U.id();own=await U.isOwner();
 if(FB&&window.FBROLE=='s'){supInit();return}
-if(own){tab='home';snap(col('objects'),v=>{S.obj=v.filter(o=>!o.del);S.trash=v.filter(o=>o.del);S._o=1});snap(col('budget'),v=>{S.bud={};v.forEach(b=>S.bud[b.id]=b);S._b=1});db.doc('meta/cv').onSnapshot(d=>{S.cvm=(d.data()||{}).map||{};draw()},()=>{});db.doc('meta/sup').onSnapshot(d=>{S.sup=(d.data()||{}).list||[];if(FB)S.sup.forEach(x=>x.f&&watchSup(x.f));draw()},()=>{});snap(col('expenses'),v=>{S.exp=v;S._e=1});snap(col('moves'),v=>{S.mv=v});snap(col('staff'),v=>{S.staff=v;v.forEach(p=>watch(p.id))});bkInit();watch(me);D.u=me}else watch(me);
+if(own){tab='home';snap(col('objects'),v=>{S.obj=v.filter(o=>!o.del);S.trash=v.filter(o=>o.del);S._o=1});snap(col('budget'),v=>{S.bud={};v.forEach(b=>S.bud[b.id]=b);S._b=1});db.doc('meta/cv').onSnapshot(d=>{S.cvm=(d.data()||{}).map||{};draw()},()=>{});db.doc('meta/ct').onSnapshot(d=>{S.ctov=ctOvIn(d.data()||{});CTC=null;draw()},()=>{});db.doc('meta/sup').onSnapshot(d=>{S.sup=(d.data()||{}).list||[];if(FB)S.sup.forEach(x=>x.f&&watchSup(x.f));draw()},()=>{});snap(col('expenses'),v=>{S.exp=v;S._e=1});snap(col('moves'),v=>{S.mv=v});snap(col('staff'),v=>{S.staff=v;v.forEach(p=>watch(p.id))});bkInit();watch(me);D.u=me}else watch(me);
 draw()})();
 const nf_=v=>{if(typeof v=='number')return v;const t=String(v==null?'':v).replace(/\u00a0/g,' ').replace(/[\u2212\u2013\u2014]/g,'-').replace(/(\d)\s+(?=\d{3}(?!\d))/g,'$1').replace(',','.'),m=t.match(/-?\d+(?:\.\d+)?|-?\.\d+/);return m?parseFloat(m[0]):NaN},qn=v=>{const n=nf_(v);return isNaN(n)?1:n},pn=v=>{const n=nf_(v);return isNaN(n)?0:n},r2=v=>Math.round((+v||0)*100)/100,am=l=>qn(l.q)*(+l.p||0),bm=l=>(typeof l.q=='number'?l.q:pn(l.q))*(+l.p||0),r6=v=>Math.round(v*1e6)/1e6,rp=v=>v?String(Math.round(v*10000)/10000):'';
 function fitTot(L,target){const pos=L.filter(l=>am(l)>0),ng=L.filter(l=>am(l)<0).reduce((s,l)=>s+am(l),0),tp=pos.reduce((s,l)=>s+am(l),0),tg=target-ng;if(!pos.length||tp<=0||tg<0)return false;const f=tg/tp;pos.forEach(l=>{l.p=r6(l.p*f)});const res=tg-pos.reduce((s,l)=>s+am(l),0),big=pos.reduce((a,l)=>am(l)>am(a)?l:a,pos[0]);if(Math.abs(res)>0.004&&qn(big.q))big.p=r6(big.p+res/qn(big.q));return true}
@@ -453,7 +453,7 @@ const sl=ms=>new Promise(r=>setTimeout(r,ms)),b64=u=>{let s='';for(let i=0;i<u.l
 async function gz(t){if(typeof CompressionStream=='undefined')return null;try{const c=new CompressionStream('gzip'),w=c.writable.getWriter();w.write(new TextEncoder().encode(t));w.close();return new Uint8Array(await new Response(c.readable).arrayBuffer())}catch(e){return null}}
 async function ungz(u){const d=new DecompressionStream('gzip'),w=d.writable.getWriter();w.write(u);w.close();return new TextDecoder().decode(await new Response(d.readable).arrayBuffer())}
 const strip=a=>(a||[]).map(x=>{const{id,...d}=x;return{id,d}});
-function snapAll(){const o={v:1,at:Date.now(),me,objects:strip(S.obj.concat(S.trash||[])),budget:strip(Object.values(S.bud)),expenses:strip(S.exp),moves:strip(S.mv),staff:strip(S.staff),sup:S.sup,cvm:S.cvm||{},req:{},meta:{}};Object.keys(S.req).forEach(u=>{o.req[u]=strip(S.req[u])});Object.keys(S.meta).forEach(u=>{o.meta[u]=S.meta[u]});return o}
+function snapAll(){const o={v:1,at:Date.now(),me,objects:strip(S.obj.concat(S.trash||[])),budget:strip(Object.values(S.bud)),expenses:strip(S.exp),moves:strip(S.mv),staff:strip(S.staff),sup:S.sup,cvm:S.cvm||{},ctov:S.ctov||{},req:{},meta:{}};Object.keys(S.req).forEach(u=>{o.req[u]=strip(S.req[u])});Object.keys(S.meta).forEach(u=>{o.meta[u]=S.meta[u]});return o}
 function bkInit(){db.doc('meta/bk').onSnapshot(d=>{S.bk=(d.data()||{}).list||[];S.bkL=1;draw()},()=>{});if(FB){db.doc('meta/gd').onSnapshot(d=>{S.gd=d.data()||{};S.gdL=1;gdAuto();draw()},()=>{})}let n=0;const t=setInterval(()=>{if(++n>30){clearInterval(t);return}if(S.bkL&&S._o&&S._e&&S._b){clearInterval(t);setTimeout(()=>{if(!(S.bk||[]).some(x=>x.d==T())&&S.obj.length+(S.trash||[]).length>0)bkMake(1)},3000)}},2000)}
 async function bkMake(auto,tag){if(B.bkr)return;B.bkr=1;draw();try{const d=T()+(tag?'~'+tag:''),js=JSON.stringify(snapAll()),z=await gz(js),str=z?b64(z):js,sz=z?180000:100000,parts=[];for(let i=0;i<str.length;i+=sz)parts.push(str.slice(i,i+sz));
 for(let i=0;i<parts.length;i++){await db.doc('backups/'+d+'_'+i).set({i,z:z?1:0,d:parts[i]});await sl(W8)}
@@ -472,7 +472,7 @@ async function bkRestore(d){toast('Восстановление… не закр
 function remapOwner(sn){sn.req=sn.req||{};sn.meta=sn.meta||{};const st=new Set((sn.staff||[]).map(p=>p.id)),cand=Object.keys(sn.req).filter(u=>!st.has(u)),ow=sn.me&&!st.has(sn.me)?sn.me:cand.includes(me)?me:cand.sort((a,b)=>(sn.req[b]||[]).length-(sn.req[a]||[]).length)[0];if(ow&&ow!=me&&!st.has(me)){sn.req[me]=(sn.req[me]||[]).concat(sn.req[ow]||[]);delete sn.req[ow];if(sn.meta[ow]){sn.meta[me]=sn.meta[ow];delete sn.meta[ow]}}return sn}
 async function applySnap(sn){if(!sn||!Array.isArray(sn.objects))throw new Error('файл не похож на копию данных');remapOwner(sn);B.bkr=0;await bkMake(0,'pre');const P=OFF||FB?0:35,w=async(p,v)=>{await db.doc(p).set(v);if(P)await sl(P)},de=async p=>{await db.doc(p).delete();if(P)await sl(P)};
 for(const[c,arr,cur]of[['objects',sn.objects,S.obj.concat(S.trash||[])],['budget',sn.budget||[],Object.values(S.bud)],['expenses',sn.expenses||[],S.exp],['moves',sn.moves||[],S.mv],['staff',sn.staff||[],S.staff]]){const ids=new Set(arr.map(x=>x.id));for(const x of arr)await w(c+'/'+x.id,x.d);for(const x of cur)if(!ids.has(x.id))await de(c+'/'+x.id)}
-await w('meta/sup',{list:sn.sup||[]});if(sn.cvm)await w('meta/cv',{map:sn.cvm});
+await w('meta/sup',{list:sn.sup||[]});if(sn.cvm)await w('meta/cv',{map:sn.cvm});if(sn.ctov)await w('meta/ct',ctOvOut(sn.ctov));
 for(const u of new Set(Object.keys(sn.req).concat(Object.keys(S.req)))){const arr=sn.req[u]||[],ids=new Set(arr.map(x=>x.id));for(const x of arr)await w('zayavki/'+u+'/items/'+x.id,x.d);for(const x of(S.req[u]||[]))if(!ids.has(x.id))await de('zayavki/'+u+'/items/'+x.id)}
 for(const u of Object.keys(sn.meta))await w('zayavki/'+u+'/meta/s',{sites:sn.meta[u]});
 await sl(OFF?150:1500);S.staff.forEach(p=>push(p.id))}
@@ -637,6 +637,8 @@ const CTR=[
  [/унитаз б.?у|унитаз рабочий/,'Ч','Сантехника','Унитаз б/у (временный)'],
  [/лента под ванну/,'Ч','Сантехника','Лента под ванну'],
  [/^.?труба/,'Ч','Сантехника',k=>{const d=ctD(k);let L=(k.match(/(\d+(?:\s\d)?)\s*м( |$)/)||['',''])[1];if(/50\s*см/.test(k))L='0 5';const kan=/^(50|100)$/.test(d);return ctJ(kan?'Труба канализационная':'Труба ПП',d,L&&'× '+ctFx(L)+' м')}],
+ [/^заглушка$/,'Ч','Подоконники и откосы','Заглушка подоконника',(g,c)=>c==='Подоконники и откосы'],
+ [/^заглушка$/,'К','Бамбук','Заглушка для бамбука',(g,c)=>c==='Бамбук'],
  [/^.?(отвод|полуотвод|тройник|муфта|переход|адаптер|заглушка|мостик|фитинг|косой|конец)/,'Ч','Сантехника',k=>{let b=ctCap(k.match(/(полуотвод|отвод|тройник|муфта|переходник|переход|адаптер|заглушка|мостик|фитинг|косой|конец)/)[1]);if(/коса|косой/.test(k)&&b==='Тройник')b='Тройник косой';if(b==='Переходник')b='Переход';if(b==='Адаптер')b=/внутр|мама/.test(k)?'Адаптер ВР':/наруж|папа/.test(k)?'Адаптер НР':'Адаптер';if(/н р/.test(k))b+=' НР';return ctJ(b,ctSZ(k)||ctD(k)||(/(^| )90( |$)/.test(k)?'90°':''))}],
  [/^кран|винтель/,'Ч','Сантехника',k=>/винтель/.test(k)?'Кран вентильный':ctJ('Кран шаровый',ctN1(k))],
  [/бутыл|варонка|воронка/,'Ч','Сантехника','Бутылка (переход) 100/50'],
@@ -742,10 +744,37 @@ const CTQ=new Set(['Директорат','Лек','Нови','Визалка','
  CTAMB=/^(заглушка|лента|уголок( 1( 5)?)?|гофра|ведро)$/;
 let CTM=new Map();
 // наименование + текущий этап и категория → позиция справочника
-function ctMap(n,g,c){const k=ctNorm(n),key=k+'|'+(g||'')+'|'+(c||'');if(CTM.has(key))return CTM.get(key);let r={t:'none',k};
+function ctRule(n,g,c){const k=ctNorm(n),key=k+'|'+(g||'')+'|'+(c||'');if(CTM.has(key))return CTM.get(key);let r={t:'none',k};
  if(k)for(const x of CTR){if(x[0].test(k)&&(!x[4]||x[4](g||'',c||''))){if(x[2]==='lump'||x[2]==='skid'){r={t:x[2],k};break}const nm=String(typeof x[3]=='function'?x[3](k):x[3]).trim();r={t:'ok',k,s:x[1],c:x[2],n:nm,amb:CTAMB.test(k),q:CTQ.has(nm)};break}}
  else r={t:'empty',k};
  if(CTM.size>5000)CTM=new Map();CTM.set(key,r);return r}
+// правки владельца поверх алгоритма: al — написание перенесено в позицию, ren — позиция изменена (по ключу алгоритма)
+function ctMap(n,g,c){const r=ctRule(n,g,c),O=S.ctov||{},al=O.al||{},ren=O.ren||{};
+ if(r.k&&al[r.k]){const a=al[r.k];return {t:'ok',k:r.k,s:a.s,c:a.c,n:a.n,amb:false,q:false,ov:'al'}}
+ if(r.t!=='ok')return r;const rk=r.s+'|'+r.c+'|'+r.n,o=ren[rk];return o?{...r,rk,s:o.s,c:o.c,n:o.n,amb:false,q:false,ov:'ren'}:{...r,rk}}
+const ctOvIn=x=>{const m=a=>Object.fromEntries((Array.isArray(a)?a:[]).filter(r=>r&&r.k).map(r=>[r.k,{n:r.n,s:r.s,c:r.c}]));return{ren:m(x.ren),al:m(x.al)}},
+ ctOvOut=o=>{const a=m=>Object.entries(m||{}).map(([k,v])=>({k,n:v.n,s:v.s,c:v.c}));return{ren:a(o.ren),al:a(o.al),ts:Date.now()}},
+ ctOv=()=>{const O=S.ctov||{};return{ren:{...(O.ren||{})},al:{...(O.al||{})}}};
+function ctPut(O,msg){S.ctov=O;CTC=null;B.cte=null;draw();Promise.resolve(db.doc('meta/ct').set(ctOvOut(O))).then(()=>toast(msg||'Сохранено в справочнике ✓'),e=>toast('Не сохранилось: '+((e&&e.message)||'ошибка')))}
+function ctEd(ix,jump){const e=CTC&&CTC.items[ix];if(!e)return;B.cte=B.cte===e.id&&!jump?null:e.id;if(jump){B.cto=1;B.ctq=e.n}draw();setTimeout(()=>{const x=$('#cten');if(x&&x.scrollIntoView)x.scrollIntoView({block:'center'})},60)}
+function ctPick(v){const t=CTC&&CTC.items.find(x=>x.n===String(v).trim());if(t){$('#ctes').value=t.s;$('#ctec').value=t.c}}
+function ctSave(ix){const e=CTC.items[ix],n=($('#cten').value||'').trim().replace(/\s+/g,' '),s=$('#ctes').value,c=($('#ctec').value||'').trim().replace(/\s+/g,' ');if(!n||!c){toast('Укажите название и категорию');return}
+ if(n===e.n&&s===e.s&&c===e.c){B.cte=null;draw();return}
+ const O=ctOv();e.rk.forEach(k=>{if(k===s+'|'+c+'|'+n)delete O.ren[k];else O.ren[k]={n,s,c}});e.ak.forEach(k=>{O.al[k]={n,s,c}});
+ const t=CTC.items.find(x=>x!==e&&x.n===n&&x.s===s&&x.c===c);ctPut(O,t?'Объединено с позицией «'+n+'» ✓':'Сохранено в справочнике ✓')}
+function ctReset(ix){const e=CTC.items[ix],O=ctOv();e.rk.forEach(k=>delete O.ren[k]);e.ak.forEach(k=>delete O.al[k]);ctPut(O,'Позиция — как по алгоритму')}
+function ctMove(ix,j,v){const e=CTC.items[ix],f=e.vl[j],val=String(v||'').trim().replace(/\s+/g,' ');if(!f||!val)return;const t=CTC.items.find(x=>x.n===val),O=ctOv();O.al[f[1]]=t?{n:t.n,s:t.s,c:t.c}:{n:val,s:e.s,c:e.c};ctPut(O,'«'+f[0]+'» → '+val+' ✓')}
+function ctUnal(ix,j){const e=CTC.items[ix],f=e.vl[j],O=ctOv();delete O.al[f[1]];ctPut(O,'Написание возвращено ✓')}
+const ctDL=()=>{const A=ctData();return `<datalist id=ctdn>${[...new Set(A.items.map(e=>e.n))].sort((a,b)=>a.localeCompare(b,'ru')).map(n=>`<option value="${E(n)}">`).join('')}</datalist><datalist id=ctdc>${[...new Set(A.items.map(e=>e.c))].sort((a,b)=>a.localeCompare(b,'ru')).map(c=>`<option value="${E(c)}">`).join('')}</datalist>`};
+function ctEdUI(e){return `<div class=card style="margin:6px 0;border-color:var(--a)">
+<small class=m>Название</small><input id=cten value="${E(e.n)}" list=ctdn onchange="ctPick(this.value)">
+<small class=m>Этап</small><select id=ctes>${[...CTO].map(s=>`<option value="${s}" ${s===e.s?'selected':''}>${CTSN[s]}</option>`).join('')}</select>
+<small class=m>Категория</small><input id=ctec value="${E(e.c)}" list=ctdc>
+<small class=m style="display:block;margin:4px 0">Чтобы объединить с другой позицией, выберите её название из списка — этап и категория подставятся сами.</small>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="ctSave(${e.ix})">Сохранить</button><button class=g onclick="B.cte=null;draw()">Отмена</button>${e.ov?`<button class=g onclick="ctReset(${e.ix})">↩ Как по алгоритму</button>`:''}</div>
+<b style="display:block;margin-top:10px">Как записано в базе</b><small class=m>Отдельное написание можно перенести в другую позицию — выберите её или впишите новое название.</small>
+${e.vl.map((f,j)=>`<div style="border-top:1px solid var(--l);padding:4px 0"><small>«${E(f[0])}» — ${f[2]} стр.${f[3]?` · <span class=ok>перенесено вами</span> <a href="#" onclick="ctUnal(${e.ix},${j});return false">↩ вернуть</a>`:''}</small><input list=ctdn placeholder="перенести в позицию…" onchange="ctMove(${e.ix},${j},this.value)"></div>`).join('')}
+</div>`}
 const ctStage=(m,g)=>m.s==='~'?(g||''):CTS[m.s];
 // все строки базы: бюджеты, заявки, расходы — с позицией справочника и тем, что изменится
 function ctLines(){const L=[];
@@ -757,27 +786,28 @@ function ctLines(){const L=[];
 let CTC=null;
 function ctData(){if(CTC)return CTC;const key=1;
  const L=ctLines(),ok=L.filter(x=>x.m.t==='ok'),P={};
- ok.forEach(x=>{const m=x.m,id=m.s+'|'+m.c+'|'+m.n;const e=P[id]||(P[id]={id,s:m.s,c:m.c,n:m.n,l:0,o:{},v:{},amb:0,q:m.q,lp:0,lt:-1,ls:'',u:{}});e.l++;e.o[x.o]=1;const vn=String(x.n||'').trim();e.v[vn]=(e.v[vn]||0)+1;if(m.amb)e.amb++;
+ ok.forEach(x=>{const m=x.m,id=m.s+'|'+m.c+'|'+m.n;const e=P[id]||(P[id]={id,s:m.s,c:m.c,n:m.n,l:0,o:{},v:{},amb:0,q:m.q,lp:0,lt:-1,ls:'',u:{},rk:{},ak:{},vk:{},ov:0});e.l++;e.o[x.o]=1;const vn=String(x.n||'').trim();e.v[vn]=(e.v[vn]||0)+1;e.vk[vn]=m.k;if(m.amb)e.amb++;if(m.ov==='al')e.ak[m.k]=1;else if(m.rk)e.rk[m.rk]=1;if(m.ov)e.ov=1;
   if(x.src==='r'&&x.p>0&&x.ts>=e.lt){e.lt=x.ts;e.lp=x.p;e.ls=x.sup}else if(x.src==='b'&&x.p>0&&e.lt<0){e.lp=x.p}
   const um=String(x.q||'').match(/[a-zа-я²]+\.?$/i);if(um)e.u[um[0]]=(e.u[um[0]]||0)+1});
  const items=Object.values(P).sort((a,b)=>CTO.indexOf(a.s)-CTO.indexOf(b.s)||a.c.localeCompare(b.c,'ru')||b.l-a.l);
- items.forEach(e=>{const u=Object.entries(e.u).sort((a,b)=>b[1]-a[1])[0];e.unit=u?u[0]:''});
+ const AL=(S.ctov||{}).al||{};items.forEach((e,i)=>{const u=Object.entries(e.u).sort((a,b)=>b[1]-a[1])[0];e.unit=u?u[0]:'';e.ix=i;e.rk=Object.keys(e.rk);e.ak=Object.keys(e.ak);e.vl=Object.entries(e.v).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[w,e.vk[w],n,!!AL[e.vk[w]]])});
  const vars=new Set(ok.map(x=>x.m.k)).size,gc=new Set(items.map(e=>e.s+'|'+e.c)).size,
   same=ok.filter(x=>!x.dn&&!x.dc&&!x.dg).length,ch=ok.filter(x=>x.dn||x.dc||x.dg);
  CTC={key,L,ok,items,vars,gc,same,ch,nName:ok.filter(x=>x.dn).length,nCat:ok.filter(x=>x.dc).length,nStage:ok.filter(x=>x.dg).length,lump:L.filter(x=>x.m.t==='lump'),skid:L.filter(x=>x.m.t==='skid'),none:L.filter(x=>x.m.t==='none')};return CTC}
 const ctSrc={b:'бюджет',r:'заявка',e:'расход'},ctON=id=>{const o=S.obj.concat(S.trash||[]).find(x=>x.id==id);return o?o.name:'—'},
  ctGL=(s,c)=>CTSN[s]+' · '+c;
-function ctRow(e){const vs=Object.keys(e.v).filter(v=>ctNorm(v)!==ctNorm(e.n));return `<div style="border-top:1px solid var(--l);padding:5px 0"><div class=row><span><b>${E(e.n)}</b>${e.q||e.amb?' <small class=bad>⚠ уточнить</small>':''}</span><small>${e.lp?F(Math.round(e.lp))+' ₸'+(e.unit?'/'+E(e.unit):''):''}</small></div><small class=m>строк ${e.l} · объектов ${Object.keys(e.o).length}${e.ls?' · '+E(e.ls):''}${vs.length?' · как записано: '+vs.slice(0,6).map(E).join(', ')+(vs.length>6?' и ещё '+(vs.length-6):''):''}</small></div>`}
+function ctRow(e){const vs=Object.keys(e.v).filter(v=>ctNorm(v)!==ctNorm(e.n));return `<div style="border-top:1px solid var(--l);padding:5px 0"><div class=row><span><b>${E(e.n)}</b>${e.ov?' <small class=ok>✏️ изменено вами</small>':''}${e.q||e.amb?' <small class=bad>⚠ уточнить</small>':''}</span><span style="white-space:nowrap"><small>${e.lp?F(Math.round(e.lp))+' ₸'+(e.unit?'/'+E(e.unit):''):''}</small> <button class=g style="width:auto;padding:2px 10px;margin:0 0 0 6px;flex:none" onclick="ctEd(${e.ix})" title="Изменить">✏️</button></span></div><small class=m>строк ${e.l} · объектов ${Object.keys(e.o).length}${e.ls?' · '+E(e.ls):''}${vs.length?' · как записано: '+vs.slice(0,6).map(E).join(', ')+(vs.length>6?' и ещё '+(vs.length-6):''):''}</small>${B.cte===e.id?ctEdUI(e):''}</div>`}
 function ctList(){const A=ctData(),q=ctNorm(B.ctq||'');
  if(q){const hit=A.items.filter(e=>ctNorm(e.n).includes(q)||Object.keys(e.v).some(v=>ctNorm(v).includes(q)));return hit.length?`<small class=m>Найдено: ${hit.length}</small>`+hit.slice(0,60).map(e=>`<small class=m style="display:block;margin-top:6px">${E(ctGL(e.s,e.c))}</small>`+ctRow(e)).join(''):'<small class=m>Ничего не найдено</small>'}
  const G={};A.items.forEach(e=>{(G[e.s+'|'+e.c]=G[e.s+'|'+e.c]||[]).push(e)});
- return Object.entries(G).map(([k,a])=>{const [s,c]=k.split('|');return `<details style="margin:4px 0"><summary><b>${E(CTSN[s])}</b> · ${E(c)} <small class=m>${a.length}</small></summary>${a.map(ctRow).join('')}</details>`}).join('')}
+ return Object.entries(G).map(([k,a])=>{const [s,c]=k.split('|');return `<details style="margin:4px 0" ${a.some(e=>e.id===B.cte)?'open':''}><summary><b>${E(CTSN[s])}</b> · ${E(c)} <small class=m>${a.length}</small></summary>${a.map(ctRow).join('')}</details>`}).join('')}
 function ctChRow(x){const w=[x.dn?'наименование':'',x.dc?'категория':'',x.dg?'этап':''].filter(Boolean).join(', ');return `<div style="border-top:1px solid var(--l);padding:4px 0"><small class=m>${ctSrc[x.src]} · меняется: ${w}</small><br><small>было: «${E(String(x.n||'').trim())}» · ${E(x.g||'без этапа')} · ${E(x.c||'без категории')}</small><br><small><b>станет: «${E(x.nn)}» · ${E(x.ng||'этап заявки')} · ${E(x.nc)}</b></small></div>`}
 function ctUI(){if(!own)return '';const A=ctData(),byO={};A.ok.forEach(x=>{const o=byO[x.o]||(byO[x.o]={o:x.o,t:0,ch:[]});o.t++;if(x.dn||x.dc||x.dg)o.ch.push(x)});
  const O=Object.values(byO).sort((a,b)=>b.ch.length-a.ch.length),Q=A.items.filter(e=>e.q||e.amb),LB=A.lump.filter(x=>x.src==='b'),LE=A.lump.filter(x=>x.src==='e');
  return `<details class=card ${B.cto?'open':''} ontoggle="B.cto=this.open"><summary><b>📚 Справочник товаров и услуг</b> <small class=m>${A.items.length} позиций · ${A.gc} статей · в базе ${A.vars} написаний</small></summary>
 <small class=m style="display:block;margin:6px 0">Единый алгоритм: у каждой позиции одна категория и один этап. «По заявке» — этап берётся из заявки (инструмент, расходники, доставка, мусор).</small>
-<input placeholder="Поиск: труба 20, смеситель, лезвие…" value="${E(B.ctq||'')}" oninput="B.ctq=this.value;$('#ctl').innerHTML=ctList()"><div id=ctl>${ctList()}</div>
+<div class=card style="margin:6px 0;border-color:var(--a)"><small><b>Как править:</b> откройте статью или найдите позицию → ✏️ → измените название, этап или категорию. Чтобы объединить позиции — выберите название другой позиции. Отдельное написание можно перенести в другую позицию. Правки сохраняются в справочнике и сразу видны в «Изменениях базы»; сами строки базы не меняются до переноса.${(()=>{const O=S.ctov||{},n=Object.keys(O.ren||{}).length+Object.keys(O.al||{}).length;return n?` <b>Ваших правок: ${n}.</b>`:''})()}</small></div>
+<input placeholder="Поиск: труба 20, смеситель, лезвие…" value="${E(B.ctq||'')}" oninput="B.ctq=this.value;$('#ctl').innerHTML=ctList()"><div id=ctl>${ctList()}</div>${ctDL()}
 <button class=g onclick="ctXls()">⬇️ Excel: справочник и все изменения</button></details>
 <details class=card ${B.ctc?'open':''} ontoggle="B.ctc=this.open"><summary><b>🔎 Изменения базы — на проверку</b> <small class=m>${A.ch.length} строк из ${A.ok.length}</small></summary>
 <div class=card style="margin:6px 0;border-color:var(--a)"><small><b>В базе пока ничего не меняется.</b> После вашей проверки перенос выполнится одной кнопкой, перед ним сохранится копия базы. Суммы не меняются.</small></div>
@@ -787,13 +817,13 @@ ${O.map(g=>`<details style="margin:4px 0" ${B['ctx'+g.o]?'open':''} ontoggle="if
 </details>
 <details class=card ${B.ctu?'open':''} ontoggle="B.ctu=this.open"><summary><b>⚠ Требуют уточнения</b> <small class=m>${Q.length} позиций · ${LB.length} стр. бюджета без расшифровки</small></summary>
 <small class=m style="display:block;margin:6px 0">Подскажите, что это за позиции, или уточните общее название (например, «Заглушка 20 (сантехника)», «Заглушка подоконника»).</small>
-${Q.map(e=>`<div class=row style="border-top:1px solid var(--l);padding:4px 0"><span>${E(e.n)} <small class=m>${E(ctGL(e.s,e.c))}</small></span><small>строк ${e.l}</small></div>`).join('')}
+${Q.map(e=>`<div class=row style="border-top:1px solid var(--l);padding:4px 0"><span>${E(e.n)} <small class=m>${E(ctGL(e.s,e.c))} · строк ${e.l}</small></span><button class=g style="width:auto;padding:2px 10px;margin:0 0 0 6px;flex:none" onclick="ctEd(${e.ix},1)">✏️ Уточнить</button></div>`).join('')}
 ${LB.length?`<b style="display:block;margin-top:8px">Строки бюджета без расшифровки</b>`+LB.map(x=>`<div class=row style="border-top:1px solid var(--l);padding:4px 0"><span>${E(String(x.n||'').trim())} <small class=m>${E(ctON(x.o))} · ${E(x.g||'')}</small></span><small>${x.sum?F(Math.round(x.sum))+' ₸':''}</small></div>`).join(''):''}
 </details>`}
 async function ctXls(){toast('Готовлю Excel…');
  try{await xlsS();const A=ctData(),bk=xBook(),sub=xSub('справочник по единому алгоритму','в базе пока ничего не изменено');
-  xSheet(bk,'Справочник',{title:'Справочник товаров и услуг',sub,cols:[{h:'Этап',w:18,t:'t'},{h:'Категория',w:26,t:'t'},{h:'Позиция',w:36,t:'t'},{h:'Уточнить',w:10,t:'t'},{h:'Строк в базе',w:10,t:'n'},{h:'Объектов',w:9,t:'n'},{h:'Ед.',w:7,t:'t'},{h:'Последняя цена, ₸',w:13,t:'m'},{h:'Поставщик',w:18,t:'t'},{h:'Как записано в базе',w:60,t:'t'}],
-   rows:A.items.map(e=>[CTSN[e.s],e.c,e.n,e.q||e.amb?'да':'',e.l,Object.keys(e.o).length,e.unit,e.lp||'',e.ls,Object.entries(e.v).sort((a,b)=>b[1]-a[1]).map(([v,n])=>v+(n>1?' ('+n+')':'')).join('; ')]),filter:1,
+  xSheet(bk,'Справочник',{title:'Справочник товаров и услуг',sub,cols:[{h:'Этап',w:18,t:'t'},{h:'Категория',w:26,t:'t'},{h:'Позиция',w:36,t:'t'},{h:'Уточнить',w:10,t:'t'},{h:'Изменено вами',w:10,t:'t'},{h:'Строк в базе',w:10,t:'n'},{h:'Объектов',w:9,t:'n'},{h:'Ед.',w:7,t:'t'},{h:'Последняя цена, ₸',w:13,t:'m'},{h:'Поставщик',w:18,t:'t'},{h:'Как записано в базе',w:60,t:'t'}],
+   rows:A.items.map(e=>[CTSN[e.s],e.c,e.n,e.q||e.amb?'да':'',e.ov?'да':'',e.l,Object.keys(e.o).length,e.unit,e.lp||'',e.ls,Object.entries(e.v).sort((a,b)=>b[1]-a[1]).map(([v,n])=>v+(n>1?' ('+n+')':'')).join('; ')]),filter:1,
    notes:['«По заявке» — этап берётся из заявки, к которой относится строка (инструмент, расходники, доставка, мусор).','«Уточнить» — общие названия и позиции, о которых нужно спросить владельца.']});
   const ord=A.L.filter(x=>x.m.t==='ok'||x.m.t==='lump').slice().sort((a,b)=>ctON(a.o).localeCompare(ctON(b.o),'ru')||'bre'.indexOf(a.src)-'bre'.indexOf(b.src));
   xSheet(bk,'Изменения',{title:'Все строки базы: было → станет',sub,cols:[{h:'Объект',w:24,t:'t'},{h:'Где',w:9,t:'t'},{h:'Было: наименование',w:32,t:'t'},{h:'Было: этап',w:18,t:'t'},{h:'Было: категория',w:22,t:'t'},{h:'Станет: наименование',w:32,t:'t'},{h:'Станет: этап',w:18,t:'t'},{h:'Станет: категория',w:24,t:'t'},{h:'Что меняется',w:24,t:'t'},{h:'Сумма, ₸',w:13,t:'m'}],
@@ -1972,7 +2002,7 @@ const VW={home,cv,req,exp,obj,sup,ppl};
 function draw(){if(!db)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#app').contains(a)){dirty=1;return}dirty=0;
 const t=own?[['home','Сводка'],['cv','Конвейер'],['req','Заявки'],['exp','Расходы'],['obj','Объекты'],['sup','Поставщики'],['ppl','Ещё']]:FB&&window.FBROLE=='s'?[['sp','Заявки']]:[['req','Заявки']];
 $('#app').innerHTML=(FB?syncChip():'')+VW[tab]()+(FB&&!own?fbFoot():'')+`<nav>${t.map(x=>`<a class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';draw();try{scrollTo(0,0)}catch(e){}"><span class=ni>${NI[x[0]]||''}${x[0]=='cv'?cvBdg():''}</span>${x[1]}</a>`).join('')}</nav>`}
-const VER='версия 17.12-91';
+const VER='версия 19.12-92';
 const dn=(s,a)=>a.some(x=>x.name==s.name&&x.phone!=s.phone)?s.name+' · '+String(s.cat||s.phone).split(',')[0]:s.name,supsave=L=>{S.sup=L;Promise.resolve(db.doc('meta/sup').set({list:L})).then(()=>{},e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))},dg=p=>String(p||'').replace(/\D/g,'');
 function supDL(){return `<datalist id=sups>${S.sup.map(s=>`<option value="${E(dn(s,S.sup))}" label="${E((s.cat||'')+' · '+(s.phone||''))}"></option>`).join('')}</datalist>`}
 function supSel(u,i,v){const r=R(u,i),e=S.sup.find(s=>dn(s,S.sup)==v)||S.sup.find(s=>s.name==v);if(e){r.sup=e.name;r.ph=e.phone;toast('Подставлен телефон: '+e.phone)}else r.sup=v;save(u,r)}
