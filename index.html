@@ -755,23 +755,28 @@ function ctMap(n,g,c){const r=ctRule(n,g,c),O=S.ctov||{},al=O.al||{},ren=O.ren||
 const ctOvIn=x=>{const m=a=>Object.fromEntries((Array.isArray(a)?a:[]).filter(r=>r&&r.k).map(r=>[r.k,{n:r.n,s:r.s,c:r.c}]));return{ren:m(x.ren),al:m(x.al)}},
  ctOvOut=o=>{const a=m=>Object.entries(m||{}).map(([k,v])=>({k,n:v.n,s:v.s,c:v.c}));return{ren:a(o.ren),al:a(o.al),ts:Date.now()}},
  ctOv=()=>{const O=S.ctov||{};return{ren:{...(O.ren||{})},al:{...(O.al||{})}}};
-function ctPut(O,msg){S.ctov=O;CTC=null;B.cte=null;draw();Promise.resolve(db.doc('meta/ct').set(ctOvOut(O))).then(()=>toast(msg||'Сохранено в справочнике ✓'),e=>toast('Не сохранилось: '+((e&&e.message)||'ошибка')))}
+function ctTg(i,o){const k=CTC&&CTC.gk&&CTC.gk[i];if(!k)return;B.cts=B.cts||{};if(o)B.cts[k]=1;else delete B.cts[k]}
+// после сохранения — к той же позиции, с подсветкой
+function ctFocus(fid){if(!fid)return;setTimeout(()=>{const r=[...document.querySelectorAll('[data-ctid]')].find(x=>x.dataset.ctid===fid);if(!r)return;if(r.scrollIntoView)r.scrollIntoView({block:'center'});r.style.background='rgba(255,212,59,.28)';setTimeout(()=>{r.style.background=''},1800)},80)}
+const ctOpen=id=>{if(!id)return;const p=String(id).split('|');B.cts=B.cts||{};B.cts[p[0]+'|'+p[1]]=1};
+function ctCancel(ix){const e=CTC&&CTC.items[ix];B.cte=null;draw();if(e)ctFocus(e.id)}
+function ctPut(O,msg,fid){S.ctov=O;CTC=null;B.cte=null;ctOpen(fid);draw();ctFocus(fid);Promise.resolve(db.doc('meta/ct').set(ctOvOut(O))).then(()=>toast(msg||'Сохранено в справочнике ✓'),e=>toast('Не сохранилось: '+((e&&e.message)||'ошибка')))}
 function ctEd(ix,jump){const e=CTC&&CTC.items[ix];if(!e)return;B.cte=B.cte===e.id&&!jump?null:e.id;if(jump){B.cto=1;B.ctq=e.n}draw();setTimeout(()=>{const x=$('#cten');if(x&&x.scrollIntoView)x.scrollIntoView({block:'center'})},60)}
 function ctPick(v){const t=CTC&&CTC.items.find(x=>x.n===String(v).trim());if(t){$('#ctes').value=t.s;$('#ctec').value=t.c}}
 function ctSave(ix){const e=CTC.items[ix],n=($('#cten').value||'').trim().replace(/\s+/g,' '),s=$('#ctes').value,c=($('#ctec').value||'').trim().replace(/\s+/g,' ');if(!n||!c){toast('Укажите название и категорию');return}
- if(n===e.n&&s===e.s&&c===e.c){B.cte=null;draw();return}
+ if(n===e.n&&s===e.s&&c===e.c){ctCancel(ix);return}
  const O=ctOv();e.rk.forEach(k=>{if(k===s+'|'+c+'|'+n)delete O.ren[k];else O.ren[k]={n,s,c}});e.ak.forEach(k=>{O.al[k]={n,s,c}});
- const t=CTC.items.find(x=>x!==e&&x.n===n&&x.s===s&&x.c===c);ctPut(O,t?'Объединено с позицией «'+n+'» ✓':'Сохранено в справочнике ✓')}
-function ctReset(ix){const e=CTC.items[ix],O=ctOv();e.rk.forEach(k=>delete O.ren[k]);e.ak.forEach(k=>delete O.al[k]);ctPut(O,'Позиция — как по алгоритму')}
-function ctMove(ix,j,v){const e=CTC.items[ix],f=e.vl[j],val=String(v||'').trim().replace(/\s+/g,' ');if(!f||!val)return;const t=CTC.items.find(x=>x.n===val),O=ctOv();O.al[f[1]]=t?{n:t.n,s:t.s,c:t.c}:{n:val,s:e.s,c:e.c};ctPut(O,'«'+f[0]+'» → '+val+' ✓')}
-function ctUnal(ix,j){const e=CTC.items[ix],f=e.vl[j],O=ctOv();delete O.al[f[1]];ctPut(O,'Написание возвращено ✓')}
+ const t=CTC.items.find(x=>x!==e&&x.n===n&&x.s===s&&x.c===c);ctPut(O,t?'Объединено с позицией «'+n+'» ✓':'Сохранено в справочнике ✓',s+'|'+c+'|'+n)}
+function ctReset(ix){const e=CTC.items[ix],O=ctOv();e.rk.forEach(k=>delete O.ren[k]);e.ak.forEach(k=>delete O.al[k]);ctPut(O,'Позиция — как по алгоритму',e.rk[0]||null)}
+function ctMove(ix,j,v){const e=CTC.items[ix],f=e.vl[j],val=String(v||'').trim().replace(/\s+/g,' ');if(!f||!val)return;const t=CTC.items.find(x=>x.n===val),O=ctOv();O.al[f[1]]=t?{n:t.n,s:t.s,c:t.c}:{n:val,s:e.s,c:e.c};ctPut(O,'«'+f[0]+'» → '+val+' ✓',e.vl.length>1?e.id:(t?t.id:e.s+'|'+e.c+'|'+val))}
+function ctUnal(ix,j){const e=CTC.items[ix],f=e.vl[j],O=ctOv();delete O.al[f[1]];ctPut(O,'Написание возвращено ✓',e.vl.length>1?e.id:null)}
 const ctDL=()=>{const A=ctData();return `<datalist id=ctdn>${[...new Set(A.items.map(e=>e.n))].sort((a,b)=>a.localeCompare(b,'ru')).map(n=>`<option value="${E(n)}">`).join('')}</datalist><datalist id=ctdc>${[...new Set(A.items.map(e=>e.c))].sort((a,b)=>a.localeCompare(b,'ru')).map(c=>`<option value="${E(c)}">`).join('')}</datalist>`};
 function ctEdUI(e){return `<div class=card style="margin:6px 0;border-color:var(--a)">
 <small class=m>Название</small><input id=cten value="${E(e.n)}" list=ctdn onchange="ctPick(this.value)">
 <small class=m>Этап</small><select id=ctes>${[...CTO].map(s=>`<option value="${s}" ${s===e.s?'selected':''}>${CTSN[s]}</option>`).join('')}</select>
 <small class=m>Категория</small><input id=ctec value="${E(e.c)}" list=ctdc>
 <small class=m style="display:block;margin:4px 0">Чтобы объединить с другой позицией, выберите её название из списка — этап и категория подставятся сами.</small>
-<div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="ctSave(${e.ix})">Сохранить</button><button class=g onclick="B.cte=null;draw()">Отмена</button>${e.ov?`<button class=g onclick="ctReset(${e.ix})">↩ Как по алгоритму</button>`:''}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="ctSave(${e.ix})">Сохранить</button><button class=g onclick="ctCancel(${e.ix})">Отмена</button>${e.ov?`<button class=g onclick="ctReset(${e.ix})">↩ Как по алгоритму</button>`:''}</div>
 <b style="display:block;margin-top:10px">Как записано в базе</b><small class=m>Отдельное написание можно перенести в другую позицию — выберите её или впишите новое название.</small>
 ${e.vl.map((f,j)=>`<div style="border-top:1px solid var(--l);padding:4px 0"><small>«${E(f[0])}» — ${f[2]} стр.${f[3]?` · <span class=ok>перенесено вами</span> <a href="#" onclick="ctUnal(${e.ix},${j});return false">↩ вернуть</a>`:''}</small><input list=ctdn placeholder="перенести в позицию…" onchange="ctMove(${e.ix},${j},this.value)"></div>`).join('')}
 </div>`}
@@ -796,11 +801,12 @@ function ctData(){if(CTC)return CTC;const key=1;
  CTC={key,L,ok,items,vars,gc,same,ch,nName:ok.filter(x=>x.dn).length,nCat:ok.filter(x=>x.dc).length,nStage:ok.filter(x=>x.dg).length,lump:L.filter(x=>x.m.t==='lump'),skid:L.filter(x=>x.m.t==='skid'),none:L.filter(x=>x.m.t==='none')};return CTC}
 const ctSrc={b:'бюджет',r:'заявка',e:'расход'},ctON=id=>{const o=S.obj.concat(S.trash||[]).find(x=>x.id==id);return o?o.name:'—'},
  ctGL=(s,c)=>CTSN[s]+' · '+c;
-function ctRow(e){const vs=Object.keys(e.v).filter(v=>ctNorm(v)!==ctNorm(e.n));return `<div style="border-top:1px solid var(--l);padding:5px 0"><div class=row><span><b>${E(e.n)}</b>${e.ov?' <small class=ok>✏️ изменено вами</small>':''}${e.q||e.amb?' <small class=bad>⚠ уточнить</small>':''}</span><span style="white-space:nowrap"><small>${e.lp?F(Math.round(e.lp))+' ₸'+(e.unit?'/'+E(e.unit):''):''}</small> <button class=g style="width:auto;padding:2px 10px;margin:0 0 0 6px;flex:none" onclick="ctEd(${e.ix})" title="Изменить">✏️</button></span></div><small class=m>строк ${e.l} · объектов ${Object.keys(e.o).length}${e.ls?' · '+E(e.ls):''}${vs.length?' · как записано: '+vs.slice(0,6).map(E).join(', ')+(vs.length>6?' и ещё '+(vs.length-6):''):''}</small>${B.cte===e.id?ctEdUI(e):''}</div>`}
+function ctRow(e){const vs=Object.keys(e.v).filter(v=>ctNorm(v)!==ctNorm(e.n));return `<div data-ctid="${E(e.id)}" style="border-top:1px solid var(--l);padding:5px 0"><div class=row><span><b>${E(e.n)}</b>${e.ov?' <small class=ok>✏️ изменено вами</small>':''}${e.q||e.amb?' <small class=bad>⚠ уточнить</small>':''}</span><span style="white-space:nowrap"><small>${e.lp?F(Math.round(e.lp))+' ₸'+(e.unit?'/'+E(e.unit):''):''}</small> <button class=g style="width:auto;padding:2px 10px;margin:0 0 0 6px;flex:none" onclick="ctEd(${e.ix})" title="Изменить">✏️</button></span></div><small class=m>строк ${e.l} · объектов ${Object.keys(e.o).length}${e.ls?' · '+E(e.ls):''}${vs.length?' · как записано: '+vs.slice(0,6).map(E).join(', ')+(vs.length>6?' и ещё '+(vs.length-6):''):''}</small>${B.cte===e.id?ctEdUI(e):''}</div>`}
 function ctList(){const A=ctData(),q=ctNorm(B.ctq||'');
  if(q){const hit=A.items.filter(e=>ctNorm(e.n).includes(q)||Object.keys(e.v).some(v=>ctNorm(v).includes(q)));return hit.length?`<small class=m>Найдено: ${hit.length}</small>`+hit.slice(0,60).map(e=>`<small class=m style="display:block;margin-top:6px">${E(ctGL(e.s,e.c))}</small>`+ctRow(e)).join(''):'<small class=m>Ничего не найдено</small>'}
  const G={};A.items.forEach(e=>{(G[e.s+'|'+e.c]=G[e.s+'|'+e.c]||[]).push(e)});
- return Object.entries(G).map(([k,a])=>{const [s,c]=k.split('|');return `<details style="margin:4px 0" ${a.some(e=>e.id===B.cte)?'open':''}><summary><b>${E(CTSN[s])}</b> · ${E(c)} <small class=m>${a.length}</small></summary>${a.map(ctRow).join('')}</details>`}).join('')}
+ const GK=Object.keys(G);if(CTC)CTC.gk=GK;B.cts=B.cts||{};
+ return GK.map((k,i)=>{const a=G[k],s=a[0].s,c=a[0].c;return `<details style="margin:4px 0" ${B.cts[k]||a.some(e=>e.id===B.cte)?'open':''} ontoggle="ctTg(${i},this.open)"><summary><b>${E(CTSN[s])}</b> · ${E(c)} <small class=m>${a.length}</small></summary>${a.map(ctRow).join('')}</details>`}).join('')}
 function ctChRow(x){const w=[x.dn?'наименование':'',x.dc?'категория':'',x.dg?'этап':''].filter(Boolean).join(', ');return `<div style="border-top:1px solid var(--l);padding:4px 0"><small class=m>${ctSrc[x.src]} · меняется: ${w}</small><br><small>было: «${E(String(x.n||'').trim())}» · ${E(x.g||'без этапа')} · ${E(x.c||'без категории')}</small><br><small><b>станет: «${E(x.nn)}» · ${E(x.ng||'этап заявки')} · ${E(x.nc)}</b></small></div>`}
 function ctUI(){if(!own)return '';const A=ctData(),byO={};A.ok.forEach(x=>{const o=byO[x.o]||(byO[x.o]={o:x.o,t:0,ch:[]});o.t++;if(x.dn||x.dc||x.dg)o.ch.push(x)});
  const O=Object.values(byO).sort((a,b)=>b.ch.length-a.ch.length),Q=A.items.filter(e=>e.q||e.amb),LB=A.lump.filter(x=>x.src==='b'),LE=A.lump.filter(x=>x.src==='e');
@@ -2002,7 +2008,7 @@ const VW={home,cv,req,exp,obj,sup,ppl};
 function draw(){if(!db)return;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&$('#app').contains(a)){dirty=1;return}dirty=0;
 const t=own?[['home','Сводка'],['cv','Конвейер'],['req','Заявки'],['exp','Расходы'],['obj','Объекты'],['sup','Поставщики'],['ppl','Ещё']]:FB&&window.FBROLE=='s'?[['sp','Заявки']]:[['req','Заявки']];
 $('#app').innerHTML=(FB?syncChip():'')+VW[tab]()+(FB&&!own?fbFoot():'')+`<nav>${t.map(x=>`<a class="${x[0]==tab?'on':''}" onclick="tab='${x[0]}';draw();try{scrollTo(0,0)}catch(e){}"><span class=ni>${NI[x[0]]||''}${x[0]=='cv'?cvBdg():''}</span>${x[1]}</a>`).join('')}</nav>`}
-const VER='версия 19.12-93';
+const VER='версия 19.12-94';
 const dn=(s,a)=>a.some(x=>x.name==s.name&&x.phone!=s.phone)?s.name+' · '+String(s.cat||s.phone).split(',')[0]:s.name,supsave=L=>{S.sup=L;Promise.resolve(db.doc('meta/sup').set({list:L})).then(()=>{},e=>toast('Не сохранилось: '+((e&&(e.message||e.code))||'ошибка')))},dg=p=>String(p||'').replace(/\D/g,'');
 function supDL(){return `<datalist id=sups>${S.sup.map(s=>`<option value="${E(dn(s,S.sup))}" label="${E((s.cat||'')+' · '+(s.phone||''))}"></option>`).join('')}</datalist>`}
 function supSel(u,i,v){const r=R(u,i),e=S.sup.find(s=>dn(s,S.sup)==v)||S.sup.find(s=>s.name==v);if(e){r.sup=e.name;r.ph=e.phone;toast('Подставлен телефон: '+e.phone)}else r.sup=v;save(u,r)}
