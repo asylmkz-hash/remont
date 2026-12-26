@@ -1,4 +1,4 @@
-const C='remont-22.12-98-0e3bef2f44',F=["./", "index.html", "fbsdk.js?h=fc8b7d5d", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "lib/jszip.min.js", "lib/mammoth.browser.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/xlsx-style.LICENSE.txt", "lib/xlsx-style.min.js", "lib/xlsx.full.min.js"];
+const C='remont-26.12-99-38ae603b1f',F=["./", "index.html", "fbsdk.js?h=fc8b7d5d", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "lib/jszip.min.js", "lib/mammoth.browser.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/xlsx-style.LICENSE.txt", "lib/xlsx-style.min.js", "lib/xlsx.full.min.js"];
 // страница: сеть ждём не дольше 0,7 с, потом открываем сохранённую; свежая скачивается в фоне, приложение предложит «Обновить»
 const tag=x=>x&&(x.headers.get('etag')||x.headers.get('last-modified')||'');
 async function page(r){const c=await caches.open(C),k=await c.match('index.html');let shown=0;
